@@ -42,7 +42,7 @@ INSERT OR IGNORE INTO users_staff_profiles (
   pin_sha256, auto_mute_enabled, is_active
 ) VALUES
   ('usr-mufti-faisal', 'mqws-blr-01', 'STF-001',
-   'Mufti Abu Burairah Faisal Sahab', 'مفتی ابو بریرہ فیصل صاحب',
+   'Mufti Abu Hurairah Faisal Sahab', 'مفتی ابو ہریرہ فیصل صاحب',
    'Shariah & Academic Lead (Mohtamim)',
    'shariah_lead', '["shariah_lead","ustad_hifz","senior_reviewing_ustad","parent"]',
    'shared_admin', '+917760490593', 'markazqws@gmail.com',
@@ -744,14 +744,14 @@ INSERT OR IGNORE INTO sanads_certificates (
    'voluntary_receipt', 'zakat_tamleek', 3500000,
    '{"@context":["https://www.w3.org/2018/credentials/v1"],"type":["VerifiableCredential","ZakatTamleekReceipt"],"issuer":"Madrasa Markazul Quran Was Sunnah (Sulibele, Bengaluru)","serial":"MQWS-2026-ZKT-000914","bankBucket":"BANK_A_ZAKAT","amountINR":35000,"shariahRule":"Hanafi Tamleek Non-Sayyid Mustahiq Only"}',
    '536cd7bf34b856cfb108a1bd1944b19ea8c133ab714eaebdc8b0d92753cf583a',
-   'Mufti Abu Burairah Faisal Sahab (Shariah Lead)', 'valid'),
+   'Mufti Abu Hurairah Faisal Sahab (Shariah Lead)', 'valid'),
 
   ('crt-03', 'mqws-blr-01', 'SANAD-MQWS-HIFZ-1447-0051', 'stu-a05',
    'Hafiz Luqman Hoskote', 'حافظ لقمان ہوسکوٹہ',
    'sanad_hifz_quran', NULL, NULL,
    '{"@context":["https://www.w3.org/2018/credentials/v1","https://purl.imsglobal.org/spec/ob/v3p0/context.json"],"type":["VerifiableCredential","OpenBadgeCredential","SanadHifzAlQuran"],"issuer":"Madrasa Markazul Quran Was Sunnah (Sulibele, Bengaluru)","serial":"SANAD-MQWS-HIFZ-1447-0051","student":"Hafiz Luqman Hoskote","paras":30,"graduationYear":"2025"}',
    '8975fc031e5c8142d7b702f89355a3e10fed2a14d56a48797b06e9fe2f8df53f',
-   'Mufti Abu Burairah Faisal Sahab (Mohtamim)', 'valid');
+   'Mufti Abu Hurairah Faisal Sahab (Mohtamim)', 'valid');
 
 -- ----------------------------------------------------------------------------
 -- 24. Academic Year Rollover Log (Closed Session 1446-1447)

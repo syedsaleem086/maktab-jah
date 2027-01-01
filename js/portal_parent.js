@@ -919,7 +919,7 @@
       '<span class="badge badge-em">Zero Ustad / Classmate Visibility</span>' +
       '</div>' +
       '<div class="no-student-banner">' +
-      '<strong>Strict Confidentiality Guarantee:</strong> Zero visibility to Ustads, Caretakers, or classmates. Routed exclusively to <strong>Mufti Abu Burairah Faisal Sahab (Mohtamim)</strong> &amp; <strong>Haji Yusuf Sahab (Finance Lead)</strong>.' +
+      '<strong>Strict Confidentiality Guarantee:</strong> Zero visibility to Ustads, Caretakers, or classmates. Routed exclusively to <strong>Mufti Abu Hurairah Faisal Sahab (Mohtamim)</strong> &amp; <strong>Haji Yusuf Sahab (Finance Lead)</strong>.' +
       '</div>' +
       (muafiList.length > 0
         ? '<div class="stack" style="margin-bottom:14px">' +

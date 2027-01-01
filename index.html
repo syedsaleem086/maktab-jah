@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Madrasa Markazul Quran Was Sunnah | 4-Portal Offline-First Maktab System</title>
+  <meta name="description" content="Live 4-portal offline-first Madrasa Management System for Madrasa Markazul Quran Was Sunnah, Khanqah Darul Ehsan, Sulibele, Hoskote, Bengaluru 562129 (Est. 2013)." />
+  <meta name="theme-color" content="#0B4F3E" />
+  <link rel="preload" as="font" type="font/woff2" href="fonts/AlQuranNeov5x1.woff2" crossorigin />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/jpeg" href="assets/logo.jpg" />
+  <link rel="apple-touch-icon" href="assets/logo.png" />
+  <link rel="stylesheet" href="css/app.css" />
+</head>
+<body>
+
+  <!-- TOP BRAND HEADER -->
+  <header class="topbar no-print" role="banner">
+    <div class="topbar-inner">
+      <div class="brand">
+        <img src="assets/logo.jpg" alt="Madrasa Markazul Quran Was Sunnah Official Emblem" class="brand-logo" width="46" height="46" />
+        <div class="brand-text">
+          <div class="brand-title">
+            <span data-i18n="brandTitle">Madrasa Markazul Quran Was Sunnah</span>
+            <span class="brand-title-sep" aria-hidden="true">/</span>
+            <span class="brand-title-ur urdu" lang="ur">مدرسہ مرکز القرآن والسنہ</span>
+          </div>
+          <div class="brand-sub">
+            <span data-i18n="brandSub">Khanqah Darul Ehsan, Sulibele, Hoskote, Bengaluru 562129 &bull; Est. 2013 &bull; 10 Shawwal - 18 Ramadan</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" id="offlineStatusPill" class="ctrl-btn status-pill is-online" title="Click to sync offline records now" aria-live="polite">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="offlineStatusText" data-i18n="statusOnline">Online</span>
+          <span id="syncPendingBadge" class="sync-badge" hidden>0</span>
+        </button>
+
+        <button type="button" id="btnLang" class="ctrl-btn" title="Switch English / Urdu" aria-pressed="false">
+          <span>EN / </span><span class="urdu" lang="ur">اردو</span>
+        </button>
+
+        <button type="button" id="btnBara" class="ctrl-btn" title="Larger easy-to-read text for elder Asatiza" aria-pressed="false">
+          <span data-i18n="btnBara">A+ Larger Text</span>
+        </button>
+
+        <div id="userSessionBar" class="session-bar">
+          <button type="button" id="btnOpenAuth" class="ctrl-btn ctrl-btn-gold" data-i18n="btnSignIn">Sign In / Switch Portal</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 4-PORTAL PRIMARY NAVIGATION STRIP -->
+  <nav class="nav-strip no-print" aria-label="Madrasa 4-Portal Navigation">
+    <div class="nav-inner" id="portalNav" role="tablist" aria-label="Madrasa Portals">
+      <button type="button" class="tab-btn active" role="tab" id="tab-public" aria-selected="true" aria-controls="panel-public" data-portal="public">
+        <span class="tab-num">1</span>
+        <span data-i18n="portalPublic">Public Home &amp; Needs Board</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tab-admin" aria-selected="false" aria-controls="panel-admin" data-portal="admin">
+        <span class="tab-num">2</span>
+        <span data-i18n="portalAdmin">Shura &amp; Admin Command</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tab-ustad" aria-selected="false" aria-controls="panel-ustad" data-portal="ustad">
+        <span class="tab-num">3</span>
+        <span data-i18n="portalUstad">Ustad App (Offline-First)</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tab-parent" aria-selected="false" aria-controls="panel-parent" data-portal="parent">
+        <span class="tab-num">4</span>
+        <span data-i18n="portalParent">Parent / Wali &amp; WhatsApp</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- MAIN 4-PORTAL WORKSPACE -->
+  <main class="main" id="mainContent">
+    <section id="panel-public" class="portal-panel active" role="tabpanel" aria-labelledby="tab-public"></section>
+    <section id="panel-admin" class="portal-panel" role="tabpanel" aria-labelledby="tab-admin"></section>
+    <section id="panel-ustad" class="portal-panel" role="tabpanel" aria-labelledby="tab-ustad"></section>
+    <section id="panel-parent" class="portal-panel" role="tabpanel" aria-labelledby="tab-parent"></section>
+  </main>
+
+  <!-- AUTHENTICATION & 1-TAP DEMO ROLE MODAL -->
+  <div id="authModal" class="modal-backdrop no-print" hidden role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h2 id="authModalTitle" class="modal-title" data-i18n="authModalTitle">Sign In / Switch Campus Role</h2>
+          <p class="modal-sub" data-i18n="authModalSub">Use your registered phone + PIN, or try 1-tap Demo Sign-In for any portal role.</p>
+        </div>
+        <button type="button" id="btnCloseAuthModal" class="btn btn-outline btn-sm modal-close" aria-label="Close Sign In Modal">&times;</button>
+      </div>
+      <div id="authModalBody" class="modal-body">
+        <form id="authPinForm" class="form-grid" autocomplete="off">
+          <div class="field">
+            <label for="authPhone" class="field-label" data-i18n="authPhoneLabel">Registered Mobile / Staff ID</label>
+            <input type="tel" id="authPhone" name="phone" class="input ltr-keep" placeholder="e.g. 7760490593" inputmode="tel" required />
+          </div>
+          <div class="field">
+            <label for="authPin" class="field-label" data-i18n="authPinLabel">6-Digit PIN</label>
+            <input type="password" id="authPin" name="pin" class="input ltr-keep" placeholder="Enter PIN" inputmode="numeric" minlength="4" maxlength="12" required />
+          </div>
+          <div id="authError" class="error-text" role="alert" hidden></div>
+          <div class="form-actions">
+            <button type="submit" id="btnAuthSubmit" class="btn btn-emerald btn-block" data-i18n="authSubmitBtn">Sign In With PIN</button>
+          </div>
+        </form>
+
+        <div class="modal-divider">
+          <span data-i18n="authDemoHeading">Or 1-Tap Demo Role Sign-In</span>
+        </div>
+
+        <div id="demoRoleGrid" class="demo-role-grid">
+          <button type="button" class="demo-role-btn" data-demo-role="shura">
+            <strong data-i18n="roleShura">Shura / Muhtamim</strong>
+            <span data-i18n="roleShuraDesc">Portal 2: Zakat Firewall, Admissions, Matbakh &amp; Reports</span>
+          </button>
+          <button type="button" class="demo-role-btn" data-demo-role="ustad">
+            <strong data-i18n="roleUstad">Hifz / Tajweed Ustad</strong>
+            <span data-i18n="roleUstadDesc">Portal 3: Offline Sabak/Manzil, 15-Line Mushaf &amp; Voice Log</span>
+          </button>
+          <button type="button" class="demo-role-btn" data-demo-role="caretaker">
+            <strong data-i18n="roleCaretaker">Hostel &amp; Matbakh Caretaker</strong>
+            <span data-i18n="roleCaretakerDesc">Portal 2/3: Darul Iqamah, Meals, Fruit &amp; Sick-Bay</span>
+          </button>
+          <button type="button" class="demo-role-btn" data-demo-role="watchman">
+            <strong data-i18n="roleWatchman">Campus Watchman</strong>
+            <span data-i18n="roleWatchmanDesc">Gate Pass OTP Verification &amp; Visitor Log</span>
+          </button>
+          <button type="button" class="demo-role-btn" data-demo-role="parent">
+            <strong data-i18n="roleParent">Parent / Wali</strong>
+            <span data-i18n="roleParentDesc">Portal 4: Purdah-Safe Ward Progress, Gate Pass &amp; WhatsApp</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRINTABLE DETAIL MODAL (RECEIPTS, SANADS, ANNUAL REPORT) -->
+  <div id="detailModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="detailModalTitle">
+    <div class="modal-card modal-lg">
+      <div class="modal-head no-print">
+        <h2 id="detailModalTitle" class="modal-title" data-i18n="detailModalTitle">Official Document Preview</h2>
+        <div class="row">
+          <button type="button" id="btnPrintDetail" class="btn btn-gold btn-sm" data-i18n="btnPrint">Print / Save A4 PDF</button>
+          <button type="button" id="btnCloseDetailModal" class="btn btn-outline btn-sm modal-close" aria-label="Close Document Preview">&times;</button>
+        </div>
+      </div>
+      <div id="detailModalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- ACCESSIBLE TOAST NOTIFICATIONS -->
+  <div id="toastHost" class="toast-host no-print" role="status" aria-live="polite" aria-atomic="false"></div>
+
+  <!-- SITE FOOTER -->
+  <footer class="site-footer no-print" role="contentinfo">
+    <div class="footer-inner">
+      <div class="footer-campus">
+        <strong data-i18n="brandTitle">Madrasa Markazul Quran Was Sunnah</strong>
+        <span class="urdu" lang="ur">مدرسہ مرکز القرآن والسنہ</span>
+        <div class="footer-address" data-i18n="footerAddress">
+          Khanqah Darul Ehsan, Sulibele, Hoskote Taluk, Bengaluru Rural, Karnataka 562129 (Est. 2013)
+        </div>
+        <div class="footer-contact ltr-keep">
+          <span>Email: <a href="mailto:markazqws@gmail.com">markazqws@gmail.com</a></span>
+          <span>&bull;</span>
+          <span>WhatsApp / Office: <a href="tel:+917760490593">7760490593</a> / <a href="tel:+917666341815">7666341815</a></span>
+          <span>&bull;</span>
+          <span data-i18n="footerCalendar">Academic Year: 10 Shawwal - 18 Ramadan</span>
+        </div>
+      </div>
+      <div class="footer-policy">
+        <span class="badge badge-gold" data-i18n="zeroStudentBadge">Zero Student Mobile App</span>
+        <p data-i18n="zeroStudentFooter">
+          100% physical offline residential campus. Students study and live at Khanqah Darul Ehsan without mobile phones; software serves Asatiza, Shura, Caretakers, Watchman, and Parents/Walis only.
+        </p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- SCRIPTS IN STRICT DEFERRED ORDER (ZERO INLINE SCRIPTS FOR STRICT CSP) -->
+  <script src="js/i18n.js" defer></script>
+  <script src="js/api_offline.js" defer></script>
+  <script src="js/portal_public.js" defer></script>
+  <script src="js/portal_admin.js" defer></script>
+  <script src="js/portal_ustad.js" defer></script>
+  <script src="js/portal_parent.js" defer></script>
+  <script src="js/app.js" defer></script>
+</body>
+</html>

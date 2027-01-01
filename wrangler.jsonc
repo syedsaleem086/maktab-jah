@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "maktab-jah",
+  "compatibility_date": "2027-01-01",
+  "pages_build_output_dir": ".",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "maktab-jah-db",
+      "database_id": "d07bc743-4617-4258-bd43-a633e1f1ee57"
+    }
+  ]
+}

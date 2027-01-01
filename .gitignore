@@ -1,0 +1,23 @@
+# Cloudflare Wrangler & local D1 state
+.wrangler/
+.dev.vars
+.env
+.env.*
+
+# Dependencies & build artifacts
+node_modules/
+dist/
+.cache/
+
+# Local SQLite databases & logs
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.db
+*.log
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo

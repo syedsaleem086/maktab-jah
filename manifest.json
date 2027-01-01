@@ -1,0 +1,28 @@
+{
+  "name": "Markazul Quran Was Sunnah - Maktab System",
+  "short_name": "Maktab MQWS",
+  "description": "Offline-first 4-portal residential Madrasa Management System for Madrasa Markazul Quran Was Sunnah, Khanqah Darul Ehsan, Sulibele, Hoskote, Bengaluru 562129 (Est. 2013).",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#0B4F3E",
+  "background_color": "#FAF8F3",
+  "lang": "en",
+  "dir": "auto",
+  "categories": ["education", "productivity"],
+  "icons": [
+    {
+      "src": "assets/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/logo.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
+  ]
+}

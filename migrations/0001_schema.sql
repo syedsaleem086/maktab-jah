@@ -541,6 +541,34 @@ BEGIN
   SELECT RAISE(ABORT, 'SHARIAH_BLOCK_NO_TAMLEEK: Signed Hanafi Tamleek permission proof and Mustahiq student beneficiary are mandatory.');
 END;
 
+CREATE TRIGGER IF NOT EXISTS trg_zakat_allowlist_category
+BEFORE INSERT ON zakat_tamleek_firewall
+FOR EACH ROW
+WHEN NEW.entry_direction = 'tamleek_disbursement'
+  AND lower(NEW.expense_category) NOT IN (
+    'mustahiq_student_welfare',
+    'mustahiq_stipend',
+    'mustahiq_boarding_meals',
+    'mustahiq_books_clothing',
+    'mustahiq_medical_aid'
+  )
+BEGIN
+  SELECT RAISE(ABORT, 'SHARIAH_BLOCK_NON_TAMLEEK: Zakat disbursement is strictly restricted to approved Hanafi Mustahiq Tamleek categories.');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_zakat_no_overdraw
+BEFORE INSERT ON zakat_tamleek_firewall
+FOR EACH ROW
+WHEN NEW.entry_direction = 'tamleek_disbursement'
+  AND NEW.amount_minor > COALESCE((
+    SELECT SUM(CASE WHEN entry_direction = 'voluntary_zakat_receipt' THEN amount_minor ELSE -amount_minor END)
+    FROM zakat_tamleek_firewall
+    WHERE tenant_id = NEW.tenant_id
+  ), 0)
+BEGIN
+  SELECT RAISE(ABORT, 'SHARIAH_BLOCK_OVERDRAW: Insufficient Bank A Zakat balance for this disbursement.');
+END;
+
 CREATE TRIGGER IF NOT EXISTS trg_zakat_no_update
 BEFORE UPDATE ON zakat_tamleek_firewall
 FOR EACH ROW
@@ -776,6 +804,13 @@ CREATE TABLE IF NOT EXISTS auth_sessions (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+CREATE TABLE IF NOT EXISTS auth_login_attempts (
+  attempt_key TEXT PRIMARY KEY,
+  failed_count INTEGER NOT NULL DEFAULT 0,
+  locked_until TEXT DEFAULT NULL,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 CREATE TABLE IF NOT EXISTS campus_needs_board (
   id TEXT PRIMARY KEY,
   tenant_id TEXT NOT NULL DEFAULT 'mqws-blr-01' REFERENCES tenants_branches(id),
@@ -874,6 +909,7 @@ CREATE INDEX IF NOT EXISTS idx_outbox_delivery ON sync_whatsapp_outbox (tenant_i
 CREATE INDEX IF NOT EXISTS idx_outbox_student ON sync_whatsapp_outbox (tenant_id, student_id);
 
 CREATE INDEX IF NOT EXISTS idx_sessions_user ON auth_sessions (tenant_id, user_id, expires_at);
+CREATE INDEX IF NOT EXISTS idx_login_attempts_locked ON auth_login_attempts (locked_until);
 CREATE INDEX IF NOT EXISTS idx_needs_tenant_status ON campus_needs_board (tenant_id, status, sort_order);
 CREATE INDEX IF NOT EXISTS idx_muafi_tenant_status ON fee_muafi_requests (tenant_id, status);
 CREATE INDEX IF NOT EXISTS idx_audit_tenant_created ON audit_trail (tenant_id, created_at);

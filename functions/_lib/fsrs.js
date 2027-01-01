@@ -15,12 +15,31 @@ function round2(val) {
 }
 
 /**
+ * Parse UTC timestamps safely, converting SQLite 'YYYY-MM-DD HH:MM:SS'
+ * into explicit UTC ISO-8601 ('YYYY-MM-DDTHH:MM:SSZ') to prevent timezone drift.
+ */
+export function parseDateSafe(raw) {
+  if (raw instanceof Date) return raw.getTime();
+  if (typeof raw === 'number') return Number.isFinite(raw) ? raw : NaN;
+  if (typeof raw !== 'string') return NaN;
+  const trimmed = raw.trim();
+  if (!trimmed) return NaN;
+  if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:\.\d+)?$/.test(trimmed)) {
+    return Date.parse(`${trimmed.replace(' ', 'T')}Z`);
+  }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    return Date.parse(`${trimmed}T00:00:00Z`);
+  }
+  return Date.parse(trimmed);
+}
+
+/**
  * Compute elapsed days since last review if timestamp is available.
  */
 function computeElapsedDays(card, fallbackDays) {
   const raw = card && (card.last_reviewed_at || card.lastReviewedAt || card.updated_at);
   if (!raw) return fallbackDays;
-  const ts = Date.parse(raw);
+  const ts = parseDateSafe(raw);
   if (!Number.isFinite(ts)) return fallbackDays;
   const diffDays = (Date.now() - ts) / 86400000;
   return clamp(diffDays, 0, 365);
@@ -49,45 +68,36 @@ export function updateFsrsCard(card, rating) {
     10.0
   );
   const prevReps = Math.max(0, Math.floor(Number(card?.reps_count ?? card?.repsCount ?? 0) || 0));
-  const prevLapses = Math.max(0, Math.floor(Number(card?.lapses_count ?? card?.lapsesCount ?? 0) || 0));
+  const prevLapses = Math.max(
+    0,
+    Math.floor(Number(card?.lapses_count ?? card?.lapsesCount ?? 0) || 0)
+  );
 
   const elapsed = computeElapsedDays(card, Math.min(prevStability, 1.0));
-  // FSRS retrievability curve: R = 1 / (1 + elapsed / (9 * S)), equals 0.90 when elapsed == S
   const priorR = 1 / (1 + elapsed / (9 * Math.max(0.5, prevStability)));
 
-  // Difficulty update with mean reversion towards 5.0
-  const difficultyDeltas = {
-    1: 1.25,
-    2: 0.55,
-    3: -0.1,
-    4: -0.55,
-    5: -0.95
-  };
+  const difficultyDeltas = { 1: 1.25, 2: 0.55, 3: -0.1, 4: -0.55, 5: -0.95 };
   const nextDifficulty = round2(
     clamp(0.92 * (prevDifficulty + difficultyDeltas[safeRating]) + 0.08 * 5.0, 1.0, 10.0)
   );
 
   let nextStability = prevStability;
-  let nextReps = prevReps + 1;
+  const nextReps = prevReps + 1;
   let nextLapses = prevLapses;
   let retrievabilityPct = 90;
   let intervalDays = 1;
 
   if (safeRating === 1) {
-    // Lapse: reset stability so student repeats this quarter immediately
     nextLapses = prevLapses + 1;
     nextStability = round2(clamp(Math.max(1.0, prevStability * 0.35), 1.0, 3.0));
     intervalDays = 1;
     retrievabilityPct = Math.round(clamp(priorR * 68, 35, 65));
   } else if (prevReps === 0) {
-    // First graded recitation for this Juz quarter
     const initialByRating = { 2: 2.0, 3: 4.0, 4: 7.0, 5: 11.0 };
     nextStability = round2(initialByRating[safeRating]);
     intervalDays = Math.max(1, Math.round(nextStability));
-    const initRet = { 2: 78, 3: 90, 4: 96, 5: 99 };
-    retrievabilityPct = initRet[safeRating];
+    retrievabilityPct = { 2: 78, 3: 90, 4: 96, 5: 99 }[safeRating];
   } else {
-    // Successful review: stability scales with ease, current stability damping, and recall challenge
     const ratingBase = { 2: 1.15, 3: 1.55, 4: 2.05, 5: 2.55 }[safeRating];
     const easeScale = { 2: 0.04, 3: 0.11, 4: 0.16, 5: 0.22 }[safeRating];
     const recallBonus = 1 + 0.35 * (1 - priorR);
@@ -99,18 +109,15 @@ export function updateFsrsCard(card, rating) {
     );
     nextStability = round2(clamp(prevStability * growth, 1.0, 90.0));
     intervalDays = clamp(Math.round(nextStability), 1, 60);
-
     const postRet = { 2: 81, 3: 91, 4: 96, 5: 99 }[safeRating];
     retrievabilityPct = Math.round(clamp(postRet + (10 - nextDifficulty) * 0.25, 70, 100));
   }
-
-  const nextDueDate = todayIsoDate(new Date(Date.now() + intervalDays * 86400000));
 
   return {
     stability_days: nextStability,
     difficulty_score: nextDifficulty,
     retrievability_pct: retrievabilityPct,
-    next_due_date: nextDueDate,
+    next_due_date: todayIsoDate(new Date(Date.now() + intervalDays * 86400000)),
     reps_count: nextReps,
     lapses_count: nextLapses,
     interval_days: intervalDays
@@ -130,21 +137,10 @@ export function checkCognitiveLoad(sabaqLines, sabqiPages, manzilQuarters) {
   const manzil = Math.max(0, Number(manzilQuarters) || 0);
 
   if (sabaq === 0 && sabqi === 0 && manzil === 0) {
-    return {
-      ok: true,
-      ratioStatus: 'no_recitation_logged',
-      warningEn: null,
-      warningUr: null
-    };
+    return { ok: true, ratioStatus: 'no_recitation_logged', warningEn: null, warningUr: null };
   }
-
   if (sabaq === 0) {
-    return {
-      ok: true,
-      ratioStatus: 'revision_focus',
-      warningEn: null,
-      warningUr: null
-    };
+    return { ok: true, ratioStatus: 'revision_focus', warningEn: null, warningUr: null };
   }
 
   const sabaqPages = sabaq / 15;
@@ -164,28 +160,23 @@ export function checkCognitiveLoad(sabaqLines, sabqiPages, manzilQuarters) {
   const manzilShort = sabaq >= 10 && manzil < Math.max(2, Math.floor(sabaqPages * 2));
 
   if (sabqiShort || manzilShort) {
-    const missingPartsEn = [];
-    const missingPartsUr = [];
+    const missingEn = [];
+    const missingUr = [];
     if (sabqiShort) {
-      missingPartsEn.push(`Sabqi (${sabqi}p vs target ${recommendedSabqi}p)`);
-      missingPartsUr.push(`سبقی (${sabqi} صفحات)`);
+      missingEn.push(`Sabqi (${sabqi}p vs target ${recommendedSabqi}p)`);
+      missingUr.push(`سبقی (${sabqi} صفحات)`);
     }
     if (manzilShort) {
-      missingPartsEn.push(`Manzil (${manzil}q vs target ${recommendedManzilQuarters}q)`);
-      missingPartsUr.push(`منزل (${manzil} ربع)`);
+      missingEn.push(`Manzil (${manzil}q vs target ${recommendedManzilQuarters}q)`);
+      missingUr.push(`منزل (${manzil} ربع)`);
     }
     return {
       ok: false,
       ratioStatus: 'caution_low_revision',
-      warningEn: `1:5:20 guard notice: strengthen ${missingPartsEn.join(' and ')} to keep retention above 90%.`,
-      warningUr: `۱:۵:۲۰ توازن تنبیہ: پختہ یادداشت کے لیے ${missingPartsUr.join(' اور ')} کی دہرائی مضبوط کروائیں۔`
+      warningEn: `1:5:20 guard notice: strengthen ${missingEn.join(' and ')} to keep retention above 90%.`,
+      warningUr: `۱:۵:۲۰ توازن تنبیہ: پختہ یادداشت کے لیے ${missingUr.join(' اور ')} کی دہرائی مضبوط کروائیں۔`
     };
   }
 
-  return {
-    ok: true,
-    ratioStatus: 'balanced',
-    warningEn: null,
-    warningUr: null
-  };
+  return { ok: true, ratioStatus: 'balanced', warningEn: null, warningUr: null };
 }

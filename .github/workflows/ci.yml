@@ -1,0 +1,143 @@
+name: CI Verification & Shariah DB Smoke Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Syntax, D1 Migrations, Shariah Triggers & Policy Checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+
+      - name: Check JS syntax across all frontend, worker, and service worker files
+        run: |
+          set -euo pipefail
+          JS_FILES=$(find js functions sw.js -type f -name '*.js' | sort)
+          for f in $JS_FILES; do
+            echo "Checking syntax: $f"
+            node --check "$f"
+          done
+
+      - name: Run SQLite migration, idempotency, and Hanafi Shariah trigger smoke test
+        run: |
+          node --input-type=module - <<'EOF'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          import { DatabaseSync } from 'node:sqlite';
+
+          const db = new DatabaseSync(':memory:');
+          const migrations = [
+            'migrations/0001_schema.sql',
+            'migrations/0002_seed_mqws.sql',
+            'migrations/0003_prod_hardening.sql'
+          ];
+
+          for (const file of migrations) {
+            db.exec(fs.readFileSync(file, 'utf8'));
+          }
+          // Re-run all migrations to verify full idempotency
+          for (const file of migrations) {
+            db.exec(fs.readFileSync(file, 'utf8'));
+          }
+
+          // Verify privilege escalation fix on usr-shahbaz
+          const shahbaz = db.prepare("SELECT allowed_roles_json FROM users_staff_profiles WHERE id = 'usr-shahbaz'").get();
+          assert.equal(shahbaz.allowed_roles_json, '["ustad_nios"]');
+
+          // Verify auth_login_attempts table exists
+          const attemptsTbl = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='auth_login_attempts'").get();
+          assert.equal(attemptsTbl?.name, 'auth_login_attempts');
+
+          // Verify SHARIAH_BLOCK_NON_TAMLEEK on 'salaries' and 'building'
+          for (const badCat of ['salaries', 'building', 'construction']) {
+            assert.throws(
+              () => {
+                db.prepare(
+                  `INSERT INTO zakat_tamleek_firewall
+                   (id, tenant_id, entry_direction, beneficiary_student_id, expense_category, amount_minor, bank_bucket, tamleek_signed_url, mufti_approved_by)
+                   VALUES (?, 'mqws-blr-01', 'tamleek_disbursement', 'stu-h02', ?, 10000, 'BANK_A_ZAKAT', 'https://archive.mqws.org/tamleek/test.pdf', 'usr-mufti-faisal')`
+                ).run(`test-non-tamleek-${badCat}`, badCat);
+              },
+              /SHARIAH_BLOCK_NON_TAMLEEK/,
+              `Expected SHARIAH_BLOCK_NON_TAMLEEK for ${badCat}`
+            );
+          }
+
+          // Verify SHARIAH_BLOCK_OVERDRAW on huge disbursement > Bank A balance
+          assert.throws(
+            () => {
+              db.prepare(
+                `INSERT INTO zakat_tamleek_firewall
+                 (id, tenant_id, entry_direction, beneficiary_student_id, expense_category, amount_minor, bank_bucket, tamleek_signed_url, mufti_approved_by)
+                 VALUES ('test-overdraw-1', 'mqws-blr-01', 'tamleek_disbursement', 'stu-h02', 'mustahiq_student_welfare', 999999999, 'BANK_A_ZAKAT', 'https://archive.mqws.org/tamleek/test.pdf', 'usr-mufti-faisal')`
+              ).run();
+            },
+            /SHARIAH_BLOCK_OVERDRAW/,
+            'Expected SHARIAH_BLOCK_OVERDRAW when exceeding Bank A Zakat balance'
+          );
+
+          // Verify SHARIAH_BLOCK_SAYYID for Banu Hashim student
+          assert.throws(
+            () => {
+              db.prepare(
+                `INSERT INTO zakat_tamleek_firewall
+                 (id, tenant_id, entry_direction, beneficiary_student_id, expense_category, amount_minor, bank_bucket, tamleek_signed_url, mufti_approved_by)
+                 VALUES ('test-sayyid-1', 'mqws-blr-01', 'tamleek_disbursement', 'stu-h04', 'mustahiq_student_welfare', 10000, 'BANK_A_ZAKAT', 'https://archive.mqws.org/tamleek/test.pdf', 'usr-mufti-faisal')`
+              ).run();
+            },
+            /SHARIAH_BLOCK_SAYYID/,
+            'Expected SHARIAH_BLOCK_SAYYID for Sayyid student'
+          );
+
+          console.log('SQLite migrations, idempotency, and Hanafi Shariah triggers passed.');
+          EOF
+
+      - name: Enforce zero em-dash (U+2014) policy across source files
+        run: |
+          node --input-type=module - <<'EOF'
+          import fs from 'node:fs';
+          import path from 'node:path';
+
+          const SKIP_DIRS = new Set(['.git', 'node_modules', 'fonts', 'assets']);
+          const TEXT_EXTS = new Set(['.js', '.html', '.css', '.sql', '.md', '.json', '.jsonc', '.yml', '.yaml', '.txt', '.xml', '']);
+          const hits = [];
+
+          function walk(dir) {
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+              if (SKIP_DIRS.has(entry.name)) continue;
+              const full = path.join(dir, entry.name);
+              if (entry.isDirectory()) {
+                walk(full);
+              } else {
+                const ext = path.extname(entry.name).toLowerCase();
+                if (!TEXT_EXTS.has(ext) && entry.name !== '_headers' && entry.name !== 'LICENSE') continue;
+                const text = fs.readFileSync(full, 'utf8');
+                if (text.includes('\u2014')) {
+                  hits.push(full);
+                }
+              }
+            }
+          }
+
+          walk('.');
+          if (hits.length > 0) {
+            console.error('Em dash (U+2014) found in:', hits.join(', '));
+            process.exit(1);
+          }
+          console.log('Zero em-dash check passed across all repository text files.');
+          EOF

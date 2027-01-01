@@ -3,27 +3,69 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Madrasa Markazul Quran Was Sunnah | 4-Portal Offline-First Maktab System</title>
-  <meta name="description" content="Live 4-portal offline-first Madrasa Management System for Madrasa Markazul Quran Was Sunnah, Khanqah Darul Ehsan, Sulibele, Hoskote, Bengaluru 562129 (Est. 2013)." />
+  <title>Markazul Quran Was Sunnah | 4-Portal Maktab System</title>
+  <meta name="description" content="4-portal offline-first Management System for Madrasa Markazul Quran Was Sunnah, Khanqah Darul Ehsan, Sulibele, Hoskote, Bengaluru 562129 (Est. 2013)." />
+  <meta name="robots" content="index, follow" />
   <meta name="theme-color" content="#0B4F3E" />
-  <link rel="preload" as="font" type="font/woff2" href="fonts/AlQuranNeov5x1.woff2" crossorigin />
+  <link rel="canonical" href="https://maktab-jah.pages.dev/" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Markazul Quran Was Sunnah | 4-Portal Maktab System" />
+  <meta property="og:description" content="Offline-first 4-portal residential Madrasa Management System for Madrasa Markazul Quran Was Sunnah, Khanqah Darul Ehsan, Sulibele, Hoskote, Bengaluru 562129 (Est. 2013)." />
+  <meta property="og:url" content="https://maktab-jah.pages.dev/" />
+  <meta property="og:image" content="https://maktab-jah.pages.dev/assets/logo.png" />
+  <meta property="og:site_name" content="Madrasa Markazul Quran Was Sunnah" />
+  <meta property="og:locale" content="en_IN" />
+  <meta property="og:locale:alternate" content="ur_IN" />
+
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Markazul Quran Was Sunnah | 4-Portal Maktab System" />
+  <meta name="twitter:description" content="Offline-first 4-portal residential Madrasa Management System for Markazul Quran Was Sunnah, Sulibele, Bengaluru (Est. 2013)." />
+  <meta name="twitter:image" content="https://maktab-jah.pages.dev/assets/logo.png" />
+
+  <link rel="preload" href="/fonts/AlQuranNeov5x1.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="manifest" href="manifest.json" />
-  <link rel="icon" type="image/jpeg" href="assets/logo.jpg" />
-  <link rel="apple-touch-icon" href="assets/logo.png" />
+  <link rel="icon" href="favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="assets/icon-192.png" sizes="192x192" />
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/icon-192.png" />
   <link rel="stylesheet" href="css/app.css" />
+
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "EducationalOrganization",
+      "name": "Madrasa Markazul Quran Was Sunnah",
+      "alternateName": "مدرسہ مرکز القرآن والسنہ",
+      "url": "https://maktab-jah.pages.dev/",
+      "logo": "https://maktab-jah.pages.dev/assets/logo.png",
+      "foundingDate": "2013",
+      "telephone": "+91-7760490593",
+      "email": "markazqws@gmail.com",
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "Khanqah Darul Ehsan, Sulibele",
+        "addressLocality": "Hoskote",
+        "addressRegion": "Karnataka",
+        "postalCode": "562129",
+        "addressCountry": "IN"
+      },
+      "description": "100% physical offline residential Madrasa at Khanqah Darul Ehsan, Sulibele, Hoskote, Bengaluru 562129 offering Hifz-ul-Quran, Nazirah, Tajweed, and N.I.O.S. Class 1-10 education since 2013."
+    }
+  </script>
 </head>
 <body>
+  <a href="#mainContent" class="skip-link" data-i18n="skipToMain">Skip to main content</a>
 
   <!-- TOP BRAND HEADER -->
   <header class="topbar no-print" role="banner">
     <div class="topbar-inner">
       <div class="brand">
-        <img src="assets/logo.jpg" alt="Madrasa Markazul Quran Was Sunnah Official Emblem" class="brand-logo" width="46" height="46" />
+        <img src="assets/logo-96.png" alt="Madrasa Markazul Quran Was Sunnah Official Emblem" class="brand-logo" width="46" height="46" decoding="async" />
         <div class="brand-text">
           <div class="brand-title">
             <span data-i18n="brandTitle">Madrasa Markazul Quran Was Sunnah</span>
             <span class="brand-title-sep" aria-hidden="true">/</span>
-            <span class="brand-title-ur urdu" lang="ur">مدرسہ مرکز القرآن والسنہ</span>
+            <span class="brand-title-ur urdu-sys" lang="ur">مدرسہ مرکز القرآن والسنہ</span>
           </div>
           <div class="brand-sub">
             <span data-i18n="brandSub">Khanqah Darul Ehsan, Sulibele, Hoskote, Bengaluru 562129 &bull; Est. 2013 &bull; 10 Shawwal - 18 Ramadan</span>
@@ -32,14 +74,20 @@
       </div>
 
       <div class="topbar-actions">
-        <button type="button" id="offlineStatusPill" class="ctrl-btn status-pill is-online" title="Click to sync offline records now" aria-live="polite">
+        <button type="button" id="quickSearchBtn" class="ctrl-btn" title="Global Search (Ctrl+K)">
+          <span data-i18n="btnSearch">Search</span>
+          <kbd class="kbd-hint" aria-hidden="true">Ctrl+K</kbd>
+        </button>
+
+        <button type="button" id="offlineStatusPill" class="ctrl-btn status-pill is-online" title="Inspect offline sync queue or sync now">
           <span class="status-dot" aria-hidden="true"></span>
           <span id="offlineStatusText" data-i18n="statusOnline">Online</span>
           <span id="syncPendingBadge" class="sync-badge" hidden>0</span>
         </button>
+        <span class="sr-only" id="offlineLiveAnnouncer" aria-live="polite"></span>
 
         <button type="button" id="btnLang" class="ctrl-btn" title="Switch English / Urdu" aria-pressed="false">
-          <span>EN / </span><span class="urdu" lang="ur">اردو</span>
+          <span>EN / </span><span class="urdu-sys" lang="ur">اردو</span>
         </button>
 
         <button type="button" id="btnBara" class="ctrl-btn" title="Larger easy-to-read text for elder Asatiza" aria-pressed="false">
@@ -55,7 +103,7 @@
 
   <!-- 4-PORTAL PRIMARY NAVIGATION STRIP -->
   <nav class="nav-strip no-print" aria-label="Madrasa 4-Portal Navigation">
-    <div class="nav-inner" id="portalNav" role="tablist" aria-label="Madrasa Portals">
+    <div class="nav-inner portal-nav-inner" id="portalNav" role="tablist" aria-label="Madrasa Portals">
       <button type="button" class="tab-btn active" role="tab" id="tab-public" aria-selected="true" aria-controls="panel-public" data-portal="public">
         <span class="tab-num">1</span>
         <span data-i18n="portalPublic">Public Home &amp; Needs Board</span>
@@ -76,11 +124,78 @@
   </nav>
 
   <!-- MAIN 4-PORTAL WORKSPACE -->
-  <main class="main" id="mainContent">
-    <section id="panel-public" class="portal-panel active" role="tabpanel" aria-labelledby="tab-public"></section>
+  <main class="main" id="mainContent" tabindex="-1">
+    <section id="panel-public" class="portal-panel active" role="tabpanel" aria-labelledby="tab-public">
+      <div class="hero ssr-hero">
+        <div>
+          <div class="row">
+            <span class="pill-gold">Est. 2013 | 10 Shawwal - 18 Ramadan</span>
+            <span class="pill-gold">Khanqah Darul Ehsan, Sulibele</span>
+          </div>
+          <div class="arabic ssr-bismillah" lang="ar">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِیْمِ</div>
+          <h1 class="ssr-hero-title">Madrasa Markazul Quran Was Sunnah</h1>
+          <p data-i18n="heroDesc">
+            100% physical offline residential campus at Khanqah Darul Ehsan, Sulibele, Hoskote, Bengaluru 562129: Hifz-ul-Quran, Nazirah &amp; Noorani Qaida, Tajweed, Class 1-10 N.I.O.S. schooling, Darul Iqamah &amp; Matbakh, and dignified Shariah-audited stewardship since 2013.
+          </p>
+          <div class="row">
+            <a href="#public" class="btn btn-gold">Dignified Needs Board</a>
+            <a href="privacy.html" class="btn btn-ghost">Purdah &amp; Privacy Policy</a>
+          </div>
+        </div>
+        <div class="hero-stats">
+          <div class="stat-box">
+            <div class="stat-val">34</div>
+            <div class="stat-lbl">Residential Students</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val">Class 1-10</div>
+            <div class="stat-lbl">N.I.O.S. + Hifz &amp; Tajweed</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val">10 Shawwal</div>
+            <div class="stat-lbl">Annual Academic Intake</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val">Bengaluru 562129</div>
+            <div class="stat-lbl">Sulibele, Hoskote Taluk</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-lbl">Active Residential Students</div>
+          <div class="kpi-val">34</div>
+          <div class="kpi-sub">14 Hifz | 13 Nazirah | 7 Tajweed</div>
+        </div>
+        <div class="kpi-card gold">
+          <div class="kpi-lbl">Integrated Schooling</div>
+          <div class="kpi-val">N.I.O.S. 1-10</div>
+          <div class="kpi-sub">English, Math, Science &amp; Urdu with Hifz/Tajweed</div>
+        </div>
+        <div class="kpi-card blue">
+          <div class="kpi-lbl">Alumni Since 2013</div>
+          <div class="kpi-val">~50</div>
+          <div class="kpi-sub">Verified Alumni Archive &amp; QR Sanads</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-lbl">Campus Digital Ethos</div>
+          <div class="kpi-val kpi-val-compact">Zero Student Phones</div>
+          <div class="kpi-sub"><span class="badge badge-em">100% Offline Residential Campus</span></div>
+        </div>
+      </div>
+    </section>
     <section id="panel-admin" class="portal-panel" role="tabpanel" aria-labelledby="tab-admin"></section>
     <section id="panel-ustad" class="portal-panel" role="tabpanel" aria-labelledby="tab-ustad"></section>
     <section id="panel-parent" class="portal-panel" role="tabpanel" aria-labelledby="tab-parent"></section>
+
+    <!-- DEMO SANDBOX BANNER (SHOWN ONLY WHEN SERVER DEMO_MODE=true; PLACED BELOW FOLD TO PREVENT CLS) -->
+    <div id="demoModeBanner" class="demo-banner no-print" role="status" hidden>
+      <div class="demo-banner-inner">
+        <span data-i18n="demoBannerText">Demo Sandbox Mode active: 1-tap role switching is enabled for preview. Production disables demo sign-in and uses Staff PINs.</span>
+        <span class="badge badge-gold">Est. 2013 &bull; Sulibele</span>
+      </div>
+    </div>
   </main>
 
   <!-- AUTHENTICATION & 1-TAP DEMO ROLE MODAL -->
@@ -97,11 +212,11 @@
         <form id="authPinForm" class="form-grid" autocomplete="off">
           <div class="field">
             <label for="authPhone" class="field-label" data-i18n="authPhoneLabel">Registered Mobile / Staff ID</label>
-            <input type="tel" id="authPhone" name="phone" class="input ltr-keep" placeholder="e.g. 7760490593" inputmode="tel" required />
+            <input type="tel" id="authPhone" name="phone" class="input ltr-keep" placeholder="e.g. 7760490593" inputmode="tel" required data-autofocus />
           </div>
           <div class="field">
-            <label for="authPin" class="field-label" data-i18n="authPinLabel">6-Digit PIN</label>
-            <input type="password" id="authPin" name="pin" class="input ltr-keep" placeholder="Enter PIN" inputmode="numeric" minlength="4" maxlength="12" required />
+            <label for="authPin" class="field-label" data-i18n="authPinLabel">Campus PIN (4-8 digits)</label>
+            <input type="password" id="authPin" name="pin" class="input ltr-keep" placeholder="Enter PIN" inputmode="numeric" minlength="4" maxlength="8" required />
           </div>
           <div id="authError" class="error-text" role="alert" hidden></div>
           <div class="form-actions">
@@ -139,7 +254,80 @@
     </div>
   </div>
 
-  <!-- PRINTABLE DETAIL MODAL (RECEIPTS, SANADS, ANNUAL REPORT) -->
+  <!-- CHANGE CAMPUS PIN MODAL -->
+  <div id="changePinModal" class="modal-backdrop no-print" hidden role="dialog" aria-modal="true" aria-labelledby="changePinModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h2 id="changePinModalTitle" class="modal-title" data-i18n="changePinTitle">Change Campus PIN</h2>
+          <p class="modal-sub" data-i18n="changePinSub">Choose a private 4 to 8 digit PIN for your staff or parent account.</p>
+        </div>
+        <button type="button" id="btnCloseChangePinModal" class="btn btn-outline btn-sm modal-close" aria-label="Close Change PIN Modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="changePinForm" class="form-grid" autocomplete="off">
+          <div class="field field-full">
+            <label for="currentPin" class="field-label" data-i18n="currentPinLabel">Current PIN</label>
+            <input type="password" id="currentPin" name="currentPin" class="input ltr-keep" inputmode="numeric" minlength="4" maxlength="8" required data-autofocus />
+          </div>
+          <div class="field">
+            <label for="newPin" class="field-label" data-i18n="newPinLabel">New PIN (4-8 digits)</label>
+            <input type="password" id="newPin" name="newPin" class="input ltr-keep" inputmode="numeric" minlength="4" maxlength="8" required />
+          </div>
+          <div class="field">
+            <label for="confirmNewPin" class="field-label" data-i18n="confirmNewPinLabel">Confirm New PIN</label>
+            <input type="password" id="confirmNewPin" name="confirmNewPin" class="input ltr-keep" inputmode="numeric" minlength="4" maxlength="8" required />
+          </div>
+          <div id="changePinError" class="error-text" role="alert" hidden></div>
+          <div class="form-actions">
+            <button type="submit" id="btnChangePinSubmit" class="btn btn-emerald btn-block" data-i18n="changePinSubmit">Update Campus PIN</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- OFFLINE SYNC QUEUE INSPECTOR MODAL -->
+  <div id="offlineQueueModal" class="modal-backdrop no-print" hidden role="dialog" aria-modal="true" aria-labelledby="offlineQueueModalTitle">
+    <div class="modal-card modal-lg">
+      <div class="modal-head">
+        <div>
+          <h2 id="offlineQueueModalTitle" class="modal-title" data-i18n="offlineQueueTitle">Offline Sync Queue Inspector</h2>
+          <p class="modal-sub" data-i18n="offlineQueueSub">Inspect queued roll call, Sabaq/Manzil, muster, and acknowledgement mutations saved on this device.</p>
+        </div>
+        <div class="row">
+          <button type="button" id="btnRetrySyncAll" class="btn btn-emerald btn-sm" data-i18n="btnSyncNow">Sync Now</button>
+          <button type="button" id="btnClearQuarantined" class="btn btn-outline btn-sm" data-i18n="btnClearFailed">Clear Failed</button>
+          <button type="button" id="btnCloseOfflineQueueModal" class="btn btn-outline btn-sm modal-close" aria-label="Close Offline Queue Modal">&times;</button>
+        </div>
+      </div>
+      <div id="offlineQueueBody" class="modal-body">
+        <div class="empty-state">All offline records are synced.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GLOBAL QUICK SEARCH MODAL (CTRL+K) -->
+  <div id="quickSearchModal" class="modal-backdrop no-print" hidden role="dialog" aria-modal="true" aria-labelledby="quickSearchModalTitle">
+    <div class="modal-card modal-lg">
+      <div class="modal-head">
+        <div>
+          <h2 id="quickSearchModalTitle" class="modal-title" data-i18n="quickSearchTitle">Global Campus Search</h2>
+          <p class="modal-sub" data-i18n="quickSearchHint">Search across 34 residential students, alumni Sanads, campus needs, and Darul Mutalaah kitabs.</p>
+        </div>
+        <button type="button" id="btnCloseQuickSearchModal" class="btn btn-outline btn-sm modal-close" aria-label="Close Search Modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label for="quickSearchInput" class="sr-only" data-i18n="quickSearchTitle">Global Campus Search</label>
+          <input type="search" id="quickSearchInput" class="input" placeholder="Search 34 students, alumni, needs, kitabs..." autocomplete="off" data-autofocus />
+        </div>
+        <div id="quickSearchResults" class="quick-search-list" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRINTABLE DETAIL MODAL (RECEIPTS, SANADS, PROGRESS CARDS, ANNUAL REPORT) -->
   <div id="detailModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="detailModalTitle">
     <div class="modal-card modal-lg">
       <div class="modal-head no-print">
@@ -161,7 +349,7 @@
     <div class="footer-inner">
       <div class="footer-campus">
         <strong data-i18n="brandTitle">Madrasa Markazul Quran Was Sunnah</strong>
-        <span class="urdu" lang="ur">مدرسہ مرکز القرآن والسنہ</span>
+        <span class="urdu-sys" lang="ur">مدرسہ مرکز القرآن والسنہ</span>
         <div class="footer-address" data-i18n="footerAddress">
           Khanqah Darul Ehsan, Sulibele, Hoskote Taluk, Bengaluru Rural, Karnataka 562129 (Est. 2013)
         </div>
@@ -171,6 +359,8 @@
           <span>WhatsApp / Office: <a href="tel:+917760490593">7760490593</a> / <a href="tel:+917666341815">7666341815</a></span>
           <span>&bull;</span>
           <span data-i18n="footerCalendar">Academic Year: 10 Shawwal - 18 Ramadan</span>
+          <span>&bull;</span>
+          <a href="privacy.html" data-i18n="footerPrivacy">Privacy &amp; Purdah Policy</a>
         </div>
       </div>
       <div class="footer-policy">
@@ -182,13 +372,10 @@
     </div>
   </footer>
 
-  <!-- SCRIPTS IN STRICT DEFERRED ORDER (ZERO INLINE SCRIPTS FOR STRICT CSP) -->
+  <!-- CORE SHELL SCRIPTS ONLY (PORTALS 2/3/4 LAZY-LOADED ON DEMAND BY app.js) -->
   <script src="js/i18n.js" defer></script>
   <script src="js/api_offline.js" defer></script>
   <script src="js/portal_public.js" defer></script>
-  <script src="js/portal_admin.js" defer></script>
-  <script src="js/portal_ustad.js" defer></script>
-  <script src="js/portal_parent.js" defer></script>
   <script src="js/app.js" defer></script>
 </body>
 </html>

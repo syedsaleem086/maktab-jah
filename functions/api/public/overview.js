@@ -33,24 +33,10 @@ function safeJsonParse(raw, fallback) {
   }
 }
 
-export function onRequestOptions({ request, env }) {
-  return handleOptions(request, env);
-}
-
-export async function onRequestGet({ request, env }) {
-  const db = getDb(env);
-  if (!db) {
-    return errorResponse('Database binding is unavailable', 503, 'DB_UNAVAILABLE', null, request, env);
-  }
-
-  const tenantId = DEFAULT_TENANT_ID;
-
+async function fetchOverviewQueries(db, tenantId) {
   const [branch, studentCounts, needsRes, zakatAgg, sadaqahAgg, recentPublicReceipts, sanadsAgg] =
     await Promise.all([
-      db
-        .prepare('SELECT * FROM tenants_branches WHERE id = ? LIMIT 1')
-        .bind(tenantId)
-        .first(),
+      db.prepare('SELECT * FROM tenants_branches WHERE id = ? LIMIT 1').bind(tenantId).first(),
       db
         .prepare(
           `SELECT
@@ -67,25 +53,12 @@ export async function onRequestGet({ request, env }) {
       db
         .prepare(
           `SELECT
-             id,
-             title_en,
-             title_ur,
-             description_en,
-             description_ur,
-             category,
-             allowed_fund_head,
-             target_minor,
-             fulfilled_minor,
-             status,
-             sort_order,
-             updated_at
+             id, title_en, title_ur, description_en, description_ur,
+             category, allowed_fund_head, target_minor, fulfilled_minor,
+             status, sort_order, updated_at
            FROM campus_needs_board
-           WHERE tenant_id = ?
-             AND status IN ('open', 'fulfilled')
-           ORDER BY
-             CASE status WHEN 'open' THEN 1 ELSE 2 END,
-             sort_order ASC,
-             id ASC`
+           WHERE tenant_id = ? AND status IN ('open', 'fulfilled')
+           ORDER BY CASE status WHEN 'open' THEN 1 ELSE 2 END, sort_order ASC, id ASC`
         )
         .bind(tenantId)
         .all(),
@@ -115,15 +88,11 @@ export async function onRequestGet({ request, env }) {
       db
         .prepare(
           `SELECT
-             receipt_no,
-             fund_bucket,
-             bank_bucket,
+             receipt_no, fund_bucket, bank_bucket,
              CASE WHEN is_anonymous = 1 THEN 'Ahl-e-Khair (Anonymous)' ELSE donor_name END AS public_donor_label,
-             amount_minor,
-             recorded_at
+             amount_minor, recorded_at
            FROM sadaqah_waqf_funds
-           WHERE tenant_id = ?
-             AND amount_minor > 0
+           WHERE tenant_id = ? AND amount_minor > 0
            ORDER BY recorded_at DESC
            LIMIT 8`
         )
@@ -133,19 +102,18 @@ export async function onRequestGet({ request, env }) {
         .prepare(
           `SELECT COUNT(*) AS valid_count
            FROM sanads_certificates
-           WHERE tenant_id = ?
-             AND status = 'valid'`
+           WHERE tenant_id = ? AND status = 'valid'`
         )
         .bind(tenantId)
         .first()
     ]);
 
-  const hijriOffsetDays = Number(branch?.hijri_offset_days ?? 0) || 0;
-  const jamaatTimes = safeJsonParse(branch?.jamaat_times_json, DEFAULT_JAMAAT_TIMES);
-  const phase2Flags = safeJsonParse(branch?.phase2_flags_json, {});
+  return { branch, studentCounts, needsRes, zakatAgg, sadaqahAgg, recentPublicReceipts, sanadsAgg };
+}
 
-  const needsRows = needsRes && Array.isArray(needsRes.results) ? needsRes.results : [];
-  const needsBoard = needsRows.map((item) => {
+function formatNeedsBoard(needsRes) {
+  const rows = needsRes && Array.isArray(needsRes.results) ? needsRes.results : [];
+  return rows.map((item) => {
     const targetMinor = Number(item.target_minor) || 0;
     const fulfilledMinor = Number(item.fulfilled_minor) || 0;
     const progressPct =
@@ -169,31 +137,20 @@ export async function onRequestGet({ request, env }) {
       updated_at: item.updated_at
     };
   });
+}
 
+function buildAnnualReport(branch, zakatAgg, sadaqahAgg, sanadsAgg, recentPublicReceipts, needsBoard) {
   const openNeedsCount = needsBoard.filter((n) => n.status === 'open').length;
   const fulfilledNeedsCount = needsBoard.filter((n) => n.status === 'fulfilled').length;
 
-  const stats = {
-    totalActive: Number(studentCounts?.total_active || 0),
-    hifz: Number(studentCounts?.hifz_count || 0),
-    nazirahQaida: Number(studentCounts?.nazirah_qaida_count || 0),
-    tajweed: Number(studentCounts?.tajweed_count || 0),
-    alumniCount: Number(studentCounts?.alumni_count || 0)
-  };
-
-  const zakatReceiptsMinor = Number(zakatAgg?.receipts_minor || 0);
-  const zakatDisbursedMinor = Number(zakatAgg?.disbursed_minor || 0);
-  const lillahInMinor = Number(sadaqahAgg?.lillah_in_minor || 0);
-  const waqfInMinor = Number(sadaqahAgg?.waqf_in_minor || 0);
-
-  const annualReport = {
+  return {
     academicCalendar: branch?.academic_calendar || '10 Shawwal - 18 Ramadan',
     zakatReceiptsCount: Number(zakatAgg?.receipts_count || 0),
-    zakatReceiptsInr: Math.round(zakatReceiptsMinor) / 100,
+    zakatReceiptsInr: Math.round(Number(zakatAgg?.receipts_minor || 0)) / 100,
     zakatDisbursedCount: Number(zakatAgg?.disbursed_count || 0),
-    zakatDisbursedInr: Math.round(zakatDisbursedMinor) / 100,
-    lillahReceiptsInr: Math.round(lillahInMinor) / 100,
-    waqfReceiptsInr: Math.round(waqfInMinor) / 100,
+    zakatDisbursedInr: Math.round(Number(zakatAgg?.disbursed_minor || 0)) / 100,
+    lillahReceiptsInr: Math.round(Number(sadaqahAgg?.lillah_in_minor || 0)) / 100,
+    waqfReceiptsInr: Math.round(Number(sadaqahAgg?.waqf_in_minor || 0)) / 100,
     lillahEntriesCount: Number(sadaqahAgg?.total_entries || 0),
     needsOpenCount: openNeedsCount,
     needsFulfilledCount: fulfilledNeedsCount,
@@ -207,8 +164,10 @@ export async function onRequestGet({ request, env }) {
       recordedAt: r.recorded_at
     }))
   };
+}
 
-  const campus = {
+function buildCampusProfile(branch, tenantId, hijriOffsetDays, phase2Flags) {
+  return {
     id: branch?.id || tenantId,
     branchCode: branch?.branch_code || 'MQWS-BLR-01',
     nameEn: branch?.name_en || 'Madrasa Markazul Quran Was Sunnah',
@@ -230,6 +189,42 @@ export async function onRequestGet({ request, env }) {
     tierPlan: branch?.tier_plan || 'residential_phase1_phase2_ready',
     phase2Flags
   };
+}
+
+export function onRequestOptions({ request, env }) {
+  return handleOptions(request, env);
+}
+
+export async function onRequestGet({ request, env }) {
+  const db = getDb(env);
+  if (!db) {
+    return errorResponse('Database binding is unavailable', 503, 'DB_UNAVAILABLE', null, request, env);
+  }
+
+  const tenantId = DEFAULT_TENANT_ID;
+  const data = await fetchOverviewQueries(db, tenantId);
+  const hijriOffsetDays = Number(data.branch?.hijri_offset_days ?? 0) || 0;
+  const jamaatTimes = safeJsonParse(data.branch?.jamaat_times_json, DEFAULT_JAMAAT_TIMES);
+  const phase2Flags = safeJsonParse(data.branch?.phase2_flags_json, {});
+  const needsBoard = formatNeedsBoard(data.needsRes);
+
+  const stats = {
+    totalActive: Number(data.studentCounts?.total_active || 0),
+    hifz: Number(data.studentCounts?.hifz_count || 0),
+    nazirahQaida: Number(data.studentCounts?.nazirah_qaida_count || 0),
+    tajweed: Number(data.studentCounts?.tajweed_count || 0),
+    alumniCount: Number(data.studentCounts?.alumni_count || 0)
+  };
+
+  const annualReport = buildAnnualReport(
+    data.branch,
+    data.zakatAgg,
+    data.sadaqahAgg,
+    data.sanadsAgg,
+    data.recentPublicReceipts,
+    needsBoard
+  );
+  const campus = buildCampusProfile(data.branch, tenantId, hijriOffsetDays, phase2Flags);
 
   return jsonResponse(
     {

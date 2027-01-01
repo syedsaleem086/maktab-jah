@@ -1,5 +1,5 @@
 /**
- * Core HTTP, Security, WebCrypto, Date/Hijri, and CSRF helpers
+ * Core HTTP, Security, WebCrypto, Date/Hijri, CSV, and CSRF helpers
  * Madrasa Markazul Quran Was Sunnah (Sulibele, Hoskote, Bengaluru 562129)
  * Pure ESM WebCrypto (zero external dependencies, Workers + Node 22 compatible)
  */
@@ -59,6 +59,18 @@ export function constantTimeEqual(a, b) {
 }
 
 /**
+ * Return configured CORS allowed origins from env.ALLOWED_ORIGINS or env.ALLOWED_ORIGIN.
+ */
+export function getAllowedOrigins(env) {
+  const raw = (env && (env.ALLOWED_ORIGINS || env.ALLOWED_ORIGIN)) || '';
+  if (!raw) return [];
+  return String(raw)
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+/**
  * Build strict same-origin CORS headers.
  */
 function buildCorsHeaders(request, env) {
@@ -79,11 +91,8 @@ function buildCorsHeaders(request, env) {
     // ignore malformed request URL
   }
 
-  if (!allowed && env && env.ALLOWED_ORIGIN) {
-    const configured = String(env.ALLOWED_ORIGIN)
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
+  if (!allowed) {
+    const configured = getAllowedOrigins(env);
     if (configured.includes(origin)) {
       allowed = true;
     }
@@ -99,6 +108,22 @@ function buildCorsHeaders(request, env) {
   return headers;
 }
 
+function setHeaderEntry(targetHeaders, key, value) {
+  if (value === undefined || value === null) return;
+  const name = String(key);
+  if (name.toLowerCase() !== 'set-cookie') {
+    targetHeaders.set(name, String(value));
+    return;
+  }
+  if (Array.isArray(value)) {
+    for (let i = 0; i < value.length; i++) {
+      targetHeaders.append('Set-Cookie', String(value[i]));
+    }
+    return;
+  }
+  targetHeaders.append('Set-Cookie', String(value));
+}
+
 /**
  * Merge extra headers safely (preserving multiple Set-Cookie entries).
  */
@@ -106,39 +131,22 @@ function applyExtraHeaders(targetHeaders, extraHeaders) {
   if (!extraHeaders) return;
   if (extraHeaders instanceof Headers) {
     for (const [k, v] of extraHeaders.entries()) {
-      if (k.toLowerCase() === 'set-cookie') {
-        targetHeaders.append(k, v);
-      } else {
-        targetHeaders.set(k, v);
-      }
+      setHeaderEntry(targetHeaders, k, v);
     }
     return;
   }
   if (Array.isArray(extraHeaders)) {
-    for (const pair of extraHeaders) {
+    for (let i = 0; i < extraHeaders.length; i++) {
+      const pair = extraHeaders[i];
       if (Array.isArray(pair) && pair.length >= 2) {
-        const [k, v] = pair;
-        if (String(k).toLowerCase() === 'set-cookie') {
-          targetHeaders.append(String(k), String(v));
-        } else {
-          targetHeaders.set(String(k), String(v));
-        }
+        setHeaderEntry(targetHeaders, pair[0], pair[1]);
       }
     }
     return;
   }
   if (typeof extraHeaders === 'object') {
     for (const [k, v] of Object.entries(extraHeaders)) {
-      if (v === undefined || v === null) continue;
-      if (k.toLowerCase() === 'set-cookie') {
-        if (Array.isArray(v)) {
-          for (const item of v) targetHeaders.append('Set-Cookie', String(item));
-        } else {
-          targetHeaders.append('Set-Cookie', String(v));
-        }
-      } else {
-        targetHeaders.set(k, String(v));
-      }
+      setHeaderEntry(targetHeaders, k, v);
     }
   }
 }
@@ -210,8 +218,9 @@ function hasForbiddenKeys(value, depth = 0) {
   const keys = Object.keys(value);
   for (let i = 0; i < keys.length; i++) {
     const key = keys[i];
-    if (FORBIDDEN_JSON_KEYS.has(key)) return true;
-    if (hasForbiddenKeys(value[key], depth + 1)) return true;
+    if (FORBIDDEN_JSON_KEYS.has(key) || hasForbiddenKeys(value[key], depth + 1)) {
+      return true;
+    }
   }
   return false;
 }
@@ -239,8 +248,7 @@ export async function readJsonBody(request, maxBytes = 65536) {
     return { ok: false, data: null, error: 'Unable to read request body' };
   }
 
-  const byteLen = new TextEncoder().encode(rawText).length;
-  if (byteLen > maxBytes) {
+  if (new TextEncoder().encode(rawText).length > maxBytes) {
     return { ok: false, data: null, error: 'Request payload exceeds size limit' };
   }
 
@@ -252,9 +260,7 @@ export async function readJsonBody(request, maxBytes = 65536) {
   let parsed = null;
   try {
     parsed = JSON.parse(rawText, (key, val) => {
-      if (FORBIDDEN_JSON_KEYS.has(key)) {
-        forbiddenDetected = true;
-      }
+      if (FORBIDDEN_JSON_KEYS.has(key)) forbiddenDetected = true;
       return val;
     });
   } catch {
@@ -284,9 +290,8 @@ export function parseCookies(request) {
   const parts = header.split(';');
   for (let i = 0; i < parts.length; i++) {
     const part = parts[i].trim();
-    if (!part) continue;
     const eqIdx = part.indexOf('=');
-    if (eqIdx <= 0) continue;
+    if (!part || eqIdx <= 0) continue;
     const name = part.slice(0, eqIdx).trim();
     if (!name || FORBIDDEN_JSON_KEYS.has(name)) continue;
     const rawVal = part.slice(eqIdx + 1).trim();
@@ -303,7 +308,9 @@ export function parseCookies(request) {
  * Build Set-Cookie header for the session token.
  */
 export function buildSessionCookie(token, maxAgeSec = 1209600, isSecure = true) {
-  const safeMaxAge = Number.isFinite(Number(maxAgeSec)) ? Math.max(0, Math.floor(Number(maxAgeSec))) : 1209600;
+  const safeMaxAge = Number.isFinite(Number(maxAgeSec))
+    ? Math.max(0, Math.floor(Number(maxAgeSec)))
+    : 1209600;
   const parts = [
     `${SESSION_COOKIE_NAME}=${encodeURIComponent(String(token || ''))}`,
     'HttpOnly',
@@ -386,6 +393,71 @@ export function sanitizeText(val, maxLen = 500) {
 export function toIsoUtc(date = new Date()) {
   const d = date instanceof Date ? date : new Date(date);
   return Number.isNaN(d.getTime()) ? new Date().toISOString() : d.toISOString();
+}
+
+/**
+ * Convert Date (or timestamp) to SQLite UTC string 'YYYY-MM-DD HH:MM:SS'
+ * so SQLite datetime('now') lexicographical and index comparisons always match.
+ */
+export function toSqliteUtc(date = new Date()) {
+  const d = date instanceof Date ? date : new Date(date);
+  const valid = Number.isNaN(d.getTime()) ? new Date() : d;
+  return valid.toISOString().slice(0, 19).replace('T', ' ');
+}
+
+/**
+ * Validate a real Gregorian calendar date in YYYY-MM-DD format (1900-2100).
+ */
+export function isValidIsoDate(str) {
+  if (typeof str !== 'string') return false;
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str.trim());
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (year < 1900 || year > 2100 || month < 1 || month > 12 || day < 1 || day > 31) {
+    return false;
+  }
+  const dt = new Date(Date.UTC(year, month - 1, day));
+  return (
+    dt.getUTCFullYear() === year &&
+    dt.getUTCMonth() === month - 1 &&
+    dt.getUTCDate() === day
+  );
+}
+
+/**
+ * Validate an https:// URL or a safe root-relative path (/... without // or control chars).
+ * Rejects javascript:, data:, vbscript:, http:, and protocol-relative URLs.
+ */
+export function isSafeHttpsUrl(str) {
+  if (typeof str !== 'string') return false;
+  const trimmed = str.trim();
+  if (!trimmed || /[\u0000-\u001F\u007F]/.test(trimmed)) return false;
+  if (trimmed.startsWith('/')) {
+    return !trimmed.startsWith('//') && !trimmed.includes('\\');
+  }
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Escape a CSV cell according to RFC-4180 while neutralizing spreadsheet formula injection.
+ */
+export function escapeCsvCell(val) {
+  if (val === null || val === undefined) return '';
+  let str = String(val);
+  if (/^[=+\-@\t\r]/.test(str)) {
+    str = `'${str}`;
+  }
+  if (/[",\r\n]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
 }
 
 /**

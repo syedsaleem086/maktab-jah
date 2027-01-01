@@ -1,0 +1,5 @@
+{
+  "preset": "standard",
+  "minScore": 85,
+  "failOn": "high"
+}

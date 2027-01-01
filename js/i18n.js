@@ -1,21 +1,35 @@
-/* Madrasa Markazul Quran Was Sunnah - Bilingual EN/UR i18n, Formatting & 15-Line Indo-Pak Mushaf Passages */
+/* Madrasa Markazul Quran Was Sunnah - Bilingual EN/UR i18n, Safe DOM Renderer, QR SVG, CSV Export & 15-Line Indo-Pak Mushaf */
 (function initMQWSI18N(global) {
   'use strict';
 
   const STORAGE_KEY = 'mqws_lang';
+  const ARABIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+  const FORBIDDEN_TAGS = new Set([
+    'script', 'iframe', 'object', 'embed', 'link', 'meta', 'base', 'foreignobject'
+  ]);
+  const URL_ATTRS = new Set([
+    'href', 'src', 'xlink:href', 'action', 'formaction', 'poster', 'data'
+  ]);
+
+  let urduFontRequested = false;
+  let urduFontPromise = null;
 
   const DICT = {
     en: {
+      skipToMain: 'Skip to main content',
       brandTitle: 'Madrasa Markazul Quran Was Sunnah',
       brandSub: 'Khanqah Darul Ehsan, Sulibele, Hoskote, Bengaluru 562129 • Est. 2013 • 10 Shawwal - 18 Ramadan',
       statusOnline: 'Online',
       statusOffline: 'Offline',
       statusSyncing: 'Syncing...',
       statusPending: 'Pending Sync',
+      btnSearch: 'Search',
       btnBara: 'A+ Larger Text',
       btnSignIn: 'Sign In / Switch Portal',
       btnSignOut: 'Sign Out',
       btnSyncNow: 'Sync Now',
+      btnClearFailed: 'Clear Failed',
+      btnChangePin: 'Change PIN',
       btnSave: 'Save',
       btnCancel: 'Cancel',
       btnClose: 'Close',
@@ -25,6 +39,11 @@
       btnReject: 'Reject',
       btnVerify: 'Verify',
       btnSubmit: 'Submit',
+      btnExportCsv: 'Export CSV',
+      btnProgressCard: 'Progress Card',
+
+      demoBannerText: 'Demo Sandbox Mode active: 1-tap role switching is enabled for preview. Production disables demo sign-in and uses Staff PINs.',
+      storageWarning: 'Browser storage is restricted (Private Mode / Quota full). Offline queue is held in temporary memory: keep this tab open until synced.',
 
       portalPublic: 'Public Home & Needs Board',
       portalAdmin: 'Shura & Admin Command',
@@ -34,10 +53,23 @@
       authModalTitle: 'Sign In / Switch Campus Role',
       authModalSub: 'Use your registered phone + PIN, or try 1-tap Demo Sign-In for any portal role.',
       authPhoneLabel: 'Registered Mobile / Staff ID',
-      authPinLabel: '6-Digit PIN',
+      authPinLabel: 'Campus PIN (4-8 digits)',
       authSubmitBtn: 'Sign In With PIN',
       authDemoHeading: 'Or 1-Tap Demo Role Sign-In',
       detailModalTitle: 'Official Document Preview',
+
+      changePinTitle: 'Change Campus PIN',
+      changePinSub: 'Choose a private 4 to 8 digit PIN for your staff or parent account.',
+      currentPinLabel: 'Current PIN',
+      newPinLabel: 'New PIN (4-8 digits)',
+      confirmNewPinLabel: 'Confirm New PIN',
+      changePinSubmit: 'Update Campus PIN',
+
+      offlineQueueTitle: 'Offline Sync Queue Inspector',
+      offlineQueueSub: 'Inspect queued roll call, Sabaq/Manzil, muster, and acknowledgement mutations saved on this device.',
+      quickSearchTitle: 'Global Campus Search',
+      quickSearchPlaceholder: 'Search 34 students, alumni, needs, kitabs...',
+      quickSearchHint: 'Search across 34 residential students, alumni Sanads, campus needs, and Darul Mutalaah kitabs.',
 
       roleShura: 'Shura / Muhtamim',
       roleShuraDesc: 'Portal 2: Zakat Firewall, Admissions, Matbakh & Reports',
@@ -50,18 +82,42 @@
       roleParent: 'Parent / Wali',
       roleParentDesc: 'Portal 4: Purdah-Safe Ward Progress, Gate Pass & WhatsApp',
 
+      role_shariah_lead: 'Shariah & Academic Lead',
+      role_finance_admin: 'Finance & Admin Lead',
+      role_campus_needs_lead: 'Campus Needs & Hostel Lead',
+      role_ustad_hifz: 'Ustad-e-Hifz',
+      role_ustad_nazirah_tajweed: 'Ustad Nazirah / Tajweed',
+      role_ustad_nios: 'N.I.O.S. Teacher (1-10)',
+      role_senior_reviewing_ustad: 'Senior Reviewing Ustad',
+      role_medical_duty_ustad: 'Medical-Duty Ustad',
+      role_caretaker: 'Darul Iqamah Caretaker',
+      role_watchman_24x7: '24/7 Gate Watchman',
+      role_advisory: 'Shura Advisory',
+      role_parent: 'Parent / Wali',
+
+      day_sun: 'Sunday',
+      day_mon: 'Monday',
+      day_tue: 'Tuesday',
+      day_wed: 'Wednesday',
+      day_thu: 'Thursday',
+      day_fri: 'Friday',
+      day_sat: 'Saturday',
+
       heroTitle: 'Madrasa Markazul Quran Was Sunnah, Sulibele',
-      heroDesc: '100% physical offline residential campus at Khanqah Darul Ehsan: Hifz-ul-Quran, Nazirah & Qaida, Tajweed, Class 1-10 N.I.O.S. schooling, Darul Iqamah & Matbakh, and dignified Shariah-audited stewardship since 2013.',
+      heroDesc: '100% physical offline residential campus at Khanqah Darul Ehsan, Sulibele, Hoskote, Bengaluru 562129: Hifz-ul-Quran, Nazirah & Noorani Qaida, Tajweed, Class 1-10 N.I.O.S. schooling, Darul Iqamah & Matbakh, and dignified Shariah-audited stewardship since 2013.',
       zeroStudentBadge: 'Zero Student Mobile App',
       zeroStudentFooter: '100% physical offline residential campus. Students study and live at Khanqah Darul Ehsan without mobile phones; software serves Asatiza, Shura, Caretakers, Watchman, and Parents/Walis only.',
       footerAddress: 'Khanqah Darul Ehsan, Sulibele, Hoskote Taluk, Bengaluru Rural, Karnataka 562129 (Est. 2013)',
       footerCalendar: 'Academic Year: 10 Shawwal - 18 Ramadan',
+      footerPrivacy: 'Privacy & Purdah Policy',
 
       needsBoardTitle: 'Dignified Needs Board (Zero-Begging Ethos)',
       needsBoardSub: 'Following the principle of Hazrat Thanwi and Hazrat Hardoi (rahimahumullah): transparent campus requirements without active solicitation.',
       pledgeTitle: 'Record a Humble Contribution Pledge',
       admissionTitle: 'New Residential Admission Inquiry (10 Shawwal Intake)',
       sanadVerifyTitle: 'Verify Alumni Hifz / Tajweed Sanad',
+      progressCardTitle: 'Official Student Progress Card',
+      verifiedMatrixLabel: 'Official Verification Matrix',
 
       shariahFirewallTitle: 'Hanafi Zakat Shariah Firewall',
       shariahAllow: 'SHARIAH ALLOWED: Valid Hanafi Tamleek transfer to verified Mustahiq (destitute) student or Lillah/Sadaqah Nafilah account.',
@@ -76,6 +132,11 @@
       adminSafety: 'Library, Gate & Safety',
       adminExams: 'Exams, Sanads & Annual Report',
       adminAudit: 'Shura Audit Log',
+      adminExportLedger: 'Export Ledger CSV',
+      adminExportStudents: 'Export Students CSV',
+      adminNightMuster: '1-Tap Nightly Isha Fire Muster',
+      adminQuickAddStudent: 'Enroll New Residential Student',
+      adminPurdahActive: 'Purdah Redaction Enforced',
 
       ustadAttendance: 'Daily Roll Call',
       ustadHifz: 'Sabak / Sabqi / Manzil',
@@ -84,6 +145,16 @@
       ustadAnjuman: 'Weekly Anjuman & Tarbiyah',
       ustadCallbacks: 'Parent Callback Queue',
       ustadOfflineQueue: 'Offline Sync Queue',
+      ustadRollCallHint: 'Tap student status badge to cycle, then save entire Halqah in one tap (instant offline queue when signal drops).',
+      ustadSaveAllOffline: 'Save Roll Call (Offline-Safe)',
+      ustadSunLiyaConfirmed: 'Parent "Sun Liya" Green Tick Confirmed',
+      ustadSunLiyaPending: 'Parent "Sun Liya" Pending',
+      ustadGraceCountdown: 'left before Parent WhatsApp sends',
+      ustadFsrsDue: 'FSRS Manzil Due',
+      ustadFsrsOnTrack: 'FSRS Manzil On Track',
+      ustadPhase2Toggle: 'Show Phase 2 (Alimiyyat / Ifta)',
+      ustadQaidaLabel: 'Qaida / Nazirah & Makharij Tracker',
+      ustadMonthlyReview: 'Senior Ustad Monthly Review',
 
       tagMemoryBlank: 'Memory Blank (Atak)',
       tagTajweedMadd: 'Tajweed / Madd Slip',
@@ -96,22 +167,36 @@
       parentGatePass: 'Gate Pass & Leave OTP',
       parentWhatsapp: 'WhatsApp Parent Bot (1-5)',
       parentReceipts: 'Receipts & Campus Notices',
+      parentTodayCard: 'Today\'s Campus Snapshot',
+      parentWeeklyProgress: 'Recent Sabaq & Manzil History',
+      parentSunLiyaBtn: 'Sun Liya (Acknowledge Report)',
+      parentGateOtpLabel: 'Active 6-Digit Gate Pass OTP',
+      parentAtGateBtn: 'I Am At Campus Gate',
+      parentAudioBriefBtn: 'Listen to Urdu Voice Summary',
+      parentCallbackBtn: 'Request Ustad Callback',
+      parentFeesTitle: 'Contribution Receipts & Statements',
+      parentNoticesTitle: 'Campus Announcements',
+
       offlineSavedToast: 'Saved offline on this device. Will sync automatically when signal returns.',
       syncSuccessToast: 'All offline records synced to Madrasa cloud database.',
       authRequiredNotice: 'Please sign in with an authorized campus role to access this portal.'
     },
 
     ur: {
+      skipToMain: 'براہِ راست اصل مواد پر جائیں',
       brandTitle: 'مدرسہ مرکز القرآن والسنہ',
       brandSub: 'خانقاہ دارالاحسان، سولی بیلے، ہوسکوٹے، بنگلور 562129 • قیام 2013 • 10 شوال تا 18 رمضان',
       statusOnline: 'آن لائن',
       statusOffline: 'آف لائن',
       statusSyncing: 'سنک ہو رہا ہے...',
       statusPending: 'سنک باقی',
+      btnSearch: 'تلاش',
       btnBara: 'بڑا خط (A+)',
       btnSignIn: 'سائن ان / پورٹل بدلیں',
       btnSignOut: 'سائن آؤٹ',
       btnSyncNow: 'ابھی سنک کریں',
+      btnClearFailed: 'ناکام اندراج صاف کریں',
+      btnChangePin: 'پن تبدیل کریں',
       btnSave: 'محفوظ کریں',
       btnCancel: 'منسوخ',
       btnClose: 'بند کریں',
@@ -121,6 +206,11 @@
       btnReject: 'مسترد کریں',
       btnVerify: 'تصدیق کریں',
       btnSubmit: 'جمع کریں',
+      btnExportCsv: 'سی ایس وی ڈاؤن لوڈ',
+      btnProgressCard: 'ترقی کارڈ',
+
+      demoBannerText: 'ڈیمو سینڈ باکس موڈ فعال ہے: پیش نظارہ کے لیے ون ٹیپ رول تبدیلی دستیاب ہے۔ پروڈکشن میں اسٹاف پن لازمی ہے۔',
+      storageWarning: 'براؤزر اسٹوریج محدود ہے (پرائیویٹ موڈ)۔ آف لائن قطار عارضی میموری میں محفوظ ہے، سنک ہونے تک ٹیب بند نہ کریں۔',
 
       portalPublic: 'عوامی صفحہ اور ضروریات بورڈ',
       portalAdmin: 'شوریٰ اور انتظامیہ کمانڈ',
@@ -130,10 +220,23 @@
       authModalTitle: 'سائن ان / کیمپس رول منتخب کریں',
       authModalSub: 'رجسٹرڈ موبائل اور پن درج کریں، یا کسی بھی رول کے لیے ون ٹیپ ڈیمو سائن ان استعمال کریں۔',
       authPhoneLabel: 'رجسٹرڈ موبائل / اسٹاف آئی ڈی',
-      authPinLabel: '6 ہندسوں کا پن',
+      authPinLabel: 'کیمپس پن (4 تا 8 ہندسے)',
       authSubmitBtn: 'پن کے ساتھ سائن ان کریں',
       authDemoHeading: 'یا ون ٹیپ ڈیمو رول سائن ان',
       detailModalTitle: 'سرکاری دستاویز کا پیش منظر',
+
+      changePinTitle: 'کیمپس پن تبدیل کریں',
+      changePinSub: 'اپنے اسٹاف یا والدین اکاؤنٹ کے لیے 4 تا 8 ہندسوں کا نیا خفیہ پن منتخب کریں۔',
+      currentPinLabel: 'موجودہ پن',
+      newPinLabel: 'نیا پن (4 تا 8 ہندسے)',
+      confirmNewPinLabel: 'نئے پن کی تصدیق کریں',
+      changePinSubmit: 'کیمپس پن محفوظ کریں',
+
+      offlineQueueTitle: 'آف لائن سنک قطار معائنہ کار',
+      offlineQueueSub: 'اس ڈیوائس پر محفوظ حاضری، سبق/منزل، مسٹر اور والدین کی تصدیق کے اندراجات دیکھیں۔',
+      quickSearchTitle: 'مکمل کیمپس تلاش',
+      quickSearchPlaceholder: '34 طلبہ، فضلاء، ضروریات اور کتب میں تلاش کریں...',
+      quickSearchHint: '34 اقامتی طلبہ، فضلاء کی اسناد، ضروریات بورڈ اور دارالمطالعہ کتب میں فوری تلاش کریں۔',
 
       roleShura: 'شوریٰ / مہتمم',
       roleShuraDesc: 'پورٹل 2: زکوٰۃ فائر وال، داخلے، مطبخ اور رپورٹس',
@@ -146,18 +249,42 @@
       roleParent: 'والدین / ولی',
       roleParentDesc: 'پورٹل 4: پردہ محفوظ تعلیمی رپورٹ، گیٹ پاس اور واٹس ایپ',
 
+      role_shariah_lead: 'ناظمِ شریعت و تعلیمات',
+      role_finance_admin: 'ناظمِ مالیات و انتظامیہ',
+      role_campus_needs_lead: 'ناظمِ ضروریات و دارالاقامہ',
+      role_ustad_hifz: 'استادِ حفظ القرآن',
+      role_ustad_nazirah_tajweed: 'استادِ ناظرہ و تجوید',
+      role_ustad_nios: 'معلمِ این آئی او ایس (1 تا 10)',
+      role_senior_reviewing_ustad: 'سینئر ممتحن استاد',
+      role_medical_duty_ustad: 'نگراں تیمارداری استاد',
+      role_caretaker: 'ناظمِ دارالاقامہ',
+      role_watchman_24x7: 'چوکیدار گیٹ (24/7)',
+      role_advisory: 'مشیرِ شوریٰ',
+      role_parent: 'والدین / ولی',
+
+      day_sun: 'اتوار',
+      day_mon: 'پیر',
+      day_tue: 'منگل',
+      day_wed: 'بدھ',
+      day_thu: 'جمعرات',
+      day_fri: 'جمعہ',
+      day_sat: 'ہفتہ',
+
       heroTitle: 'مدرسہ مرکز القرآن والسنہ، سولی بیلے',
       heroDesc: 'خانقاہ دارالاحسان میں 100 فیصد اقامتی آف لائن مدرسہ: حفظ القرآن، ناظرہ و قاعدہ، تجوید، کلاس 1 تا 10 این آئی او ایس تعلیم، دارالاقامہ و مطبخ اور 2013 سے شرعی شفاف امانت داری۔',
       zeroStudentBadge: 'طلبہ کے لیے موبائل ایپ نہیں',
       zeroStudentFooter: '100 فیصد اقامتی آف لائن مدرسہ۔ طلبہ خانقاہ دارالاحسان میں بغیر موبائل فون کے تعلیم و تربیت حاصل کرتے ہیں؛ یہ نظام صرف اساتذہ، شوریٰ، ناظم، چوکیدار اور والدین کے لیے ہے۔',
       footerAddress: 'خانقاہ دارالاحسان، سولی بیلے، ہوسکوٹے تعلقہ، بنگلور دیہی، کرناٹک 562129 (قیام 2013)',
       footerCalendar: 'تعلیمی سال: 10 شوال تا 18 رمضان',
+      footerPrivacy: 'پرائیویسی اور پردہ پالیسی',
 
       needsBoardTitle: 'باوقار ضروریات بورڈ (استغناء کا اصول)',
       needsBoardSub: 'حضرت تھانوی اور حضرت ہردوئی رحمہم اللہ کے اصول کے مطابق: بغیر سوال و تقاضا کے صرف مدرسہ کی حقیقی ضروریات کا اظہار۔',
       pledgeTitle: 'تعاون کا عہد درج کریں',
       admissionTitle: 'نئے اقامتی داخلے کی درخواست (10 شوال)',
       sanadVerifyTitle: 'فضلاء کی حفظ و تجوید سند کی تصدیق',
+      progressCardTitle: 'طالب علم کا سرکاری ترقی کارڈ',
+      verifiedMatrixLabel: 'سرکاری تصدیقی کوڈ',
 
       shariahFirewallTitle: 'حنفی زکوٰۃ شرعی فائر وال',
       shariahAllow: 'شرعاً جائز: مستحق طالب علم کو حنفی تملیک کے ساتھ ادائیگی یا للہ / صدقہ نافلہ اکاؤنٹ میں اندراج۔',
@@ -172,6 +299,11 @@
       adminSafety: 'کتب خانہ، گیٹ اور حفاظت',
       adminExams: 'امتحانات، اسناد اور سالانہ رپورٹ',
       adminAudit: 'شوریٰ آڈٹ لاگ',
+      adminExportLedger: 'کھاتہ سی ایس وی ڈاؤن لوڈ',
+      adminExportStudents: 'طلبہ فہرست سی ایس وی',
+      adminNightMuster: '1-ٹیپ عشاء فائر مسٹر',
+      adminQuickAddStudent: 'نیا اقامتی طالب علم داخل کریں',
+      adminPurdahActive: 'پردہ تحفظ فعال ہے',
 
       ustadAttendance: 'روزانہ حاضری',
       ustadHifz: 'سبق / سبقی / منزل',
@@ -180,6 +312,16 @@
       ustadAnjuman: 'ہفتہ وار انجمن و تربیت',
       ustadCallbacks: 'والدین کال بیک قطار',
       ustadOfflineQueue: 'آف لائن سنک قطار',
+      ustadRollCallHint: 'طالب علم کی حاضری بدلنے کے لیے ٹیپ کریں اور پورا حلقہ ایک ساتھ محفوظ کریں۔',
+      ustadSaveAllOffline: 'حاضری محفوظ کریں (آف لائن محفوظ)',
+      ustadSunLiyaConfirmed: 'والدین کا "سن لیا" سبز نشان موصول',
+      ustadSunLiyaPending: 'والدین کا "سن لیا" باقی ہے',
+      ustadGraceCountdown: 'والدین واٹس ایپ ارسال سے پہلے باقی',
+      ustadFsrsDue: 'ایف ایس آر ایس منزل واجب',
+      ustadFsrsOnTrack: 'منزل درست رفتار پر ہے',
+      ustadPhase2Toggle: 'فیز 2 دکھائیں (عالمیت / افتاء)',
+      ustadQaidaLabel: 'قاعدہ / ناظرہ اور مخارج ریکارڈ',
+      ustadMonthlyReview: 'سینئر استاد ماہانہ جائزہ',
 
       tagMemoryBlank: 'حفظ میں اٹک',
       tagTajweedMadd: 'تجوید / مد کی غلطی',
@@ -192,6 +334,16 @@
       parentGatePass: 'گیٹ پاس اور رخصت او ٹی پی',
       parentWhatsapp: 'واٹس ایپ والدین بوٹ (1 تا 5)',
       parentReceipts: 'رسیدیں اور مدرسہ اعلانات',
+      parentTodayCard: 'آج کی کیمپس رپورٹ',
+      parentWeeklyProgress: 'حالیہ سبق اور منزل ریکارڈ',
+      parentSunLiyaBtn: 'سن لیا (رپورٹ کی تصدیق)',
+      parentGateOtpLabel: 'فعال 6 ہندسوں کا گیٹ پاس او ٹی پی',
+      parentAtGateBtn: 'میں مدرسہ گیٹ پر پہنچ گیا ہوں',
+      parentAudioBriefBtn: 'اردو صوتی خلاصہ سنیں',
+      parentCallbackBtn: 'استاد سے کال بیک کی درخواست',
+      parentFeesTitle: 'تعاون کی رسیدیں اور تفصیلات',
+      parentNoticesTitle: 'مدرسہ کے اعلانات',
+
       offlineSavedToast: 'یہ اندراج موبائل میں آف لائن محفوظ ہو گیا۔ سگنل آتے ہی خودکار سنک ہو جائے گا۔',
       syncSuccessToast: 'تمام آف لائن اندراجات مدرسہ کے مرکزی ریکارڈ میں سنک ہو گئے۔',
       authRequiredNotice: 'اس پورٹل کو کھولنے کے لیے مجاز کیمپس رول سے سائن ان کریں۔'
@@ -214,12 +366,7 @@
       para: { value: meta.para, enumerable: false },
       page: { value: meta.page, enumerable: false },
       ayahRange: { value: meta.ayahRange, enumerable: false },
-      words: {
-        get() {
-          return arr;
-        },
-        enumerable: false
-      }
+      words: { get: () => arr, enumerable: false }
     });
     return arr;
   }
@@ -474,6 +621,11 @@
       .replace(/'/g, '&#39;');
   }
 
+  function toArabicDigits(value) {
+    if (value === null || value === undefined) return '';
+    return String(value).replace(/[0-9]/g, (d) => ARABIC_DIGITS[Number(d)] || d);
+  }
+
   function fmtInr(paise) {
     const raw = Number(paise);
     if (!Number.isFinite(raw)) return 'Rs. 0';
@@ -510,9 +662,250 @@
     return fallback !== undefined ? fallback : key;
   }
 
+  /* ------------------ SAFE DOMPARSER HTML RENDERER (DOM-SAFE REPLACECHILDREN) ------------------ */
+
+  function isUnsafeUrl(rawVal) {
+    const normalized = String(rawVal || '')
+      .replace(/[\u0000-\u001F\u007F\s]+/g, '')
+      .toLowerCase();
+    return (
+      normalized.startsWith('javascript:') ||
+      normalized.startsWith('vbscript:') ||
+      normalized.startsWith('data:text/html')
+    );
+  }
+
+  function sanitizeElementAttrs(node) {
+    const attrs = Array.from(node.attributes || []);
+    for (let i = 0; i < attrs.length; i += 1) {
+      const name = attrs[i].name.toLowerCase();
+      const val = attrs[i].value || '';
+      if (name.startsWith('on')) {
+        node.removeAttribute(attrs[i].name);
+      } else if (URL_ATTRS.has(name) && isUnsafeUrl(val)) {
+        node.removeAttribute(attrs[i].name);
+      } else if (name === 'style' && /(?:expression\s*\(|javascript:|vbscript:)/i.test(val)) {
+        node.removeAttribute(attrs[i].name);
+      }
+    }
+  }
+
+  function sanitizeChildNode(child, stack) {
+    if (child.nodeType !== 1) return;
+    const tag = String(child.tagName || '').toLowerCase();
+    if (FORBIDDEN_TAGS.has(tag)) {
+      child.remove();
+      return;
+    }
+    sanitizeElementAttrs(child);
+    stack.push(child);
+  }
+
+  function sanitizeTree(root) {
+    const stack = [root];
+    while (stack.length > 0) {
+      const current = stack.pop();
+      const children = Array.from(current.childNodes || []);
+      for (let i = children.length - 1; i >= 0; i -= 1) {
+        sanitizeChildNode(children[i], stack);
+      }
+    }
+  }
+
+  function parseHtmlFragment(el, text) {
+    const tag = el && el.tagName ? String(el.tagName).toUpperCase() : '';
+    const parser = new DOMParser();
+    if (tag === 'TBODY' || tag === 'THEAD' || tag === 'TFOOT') {
+      const doc = parser.parseFromString('<table><tbody>' + text + '</tbody></table>', 'text/html');
+      return doc.querySelector('tbody');
+    }
+    if (tag === 'TR') {
+      const doc = parser.parseFromString('<table><tbody><tr>' + text + '</tr></tbody></table>', 'text/html');
+      return doc.querySelector('tr');
+    }
+    if (tag === 'SELECT') {
+      const doc = parser.parseFromString('<select>' + text + '</select>', 'text/html');
+      return doc.querySelector('select');
+    }
+    const doc = parser.parseFromString(text, 'text/html');
+    return doc && doc.body ? doc.body : null;
+  }
+
+  function renderHtml(el, html) {
+    if (!el || typeof document === 'undefined') return;
+    const text = html === null || html === undefined ? '' : String(html);
+    if (!text) {
+      el.replaceChildren();
+      return;
+    }
+    if (typeof DOMParser === 'undefined') {
+      el.textContent = text;
+      return;
+    }
+    const container = parseHtmlFragment(el, text);
+    if (!container) {
+      el.replaceChildren();
+      return;
+    }
+    sanitizeTree(container);
+    const nodes = Array.from(container.childNodes).map((n) => document.importNode(n, true));
+    el.replaceChildren(...nodes);
+  }
+
+  /* ------------------ LAZY URDU NASTALEEQ FONT LOADER ------------------ */
+
+  function loadUrduFont() {
+    if (typeof document === 'undefined') return Promise.resolve();
+    if (urduFontPromise) return urduFontPromise;
+
+    urduFontRequested = true;
+    if (!document.getElementById('mqwsUrduFontStyle')) {
+      const style = document.createElement('style');
+      style.id = 'mqwsUrduFontStyle';
+      style.textContent =
+        "@font-face{font-family:'Jameel Noori Nastaleeq';src:url('fonts/JameelNooriNastaleeq.woff2') format('woff2');font-display:swap;}";
+      if (document.head) {
+        document.head.appendChild(style);
+      }
+    }
+
+    const emitReady = () => {
+      document.documentElement.classList.add('urdu-font-loaded');
+      if (typeof global.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+        global.dispatchEvent(new CustomEvent('mqws:urdu-font-ready'));
+      }
+    };
+
+    if (document.fonts && typeof document.fonts.load === 'function') {
+      urduFontPromise = document.fonts
+        .load("16px 'Jameel Noori Nastaleeq'")
+        .then(() => document.fonts.ready)
+        .then(emitReady)
+        .catch(() => null);
+      return urduFontPromise;
+    }
+
+    emitReady();
+    urduFontPromise = Promise.resolve();
+    return urduFontPromise;
+  }
+
+  /* ------------------ DETERMINISTIC VERIFICATION MATRIX SVG ------------------ */
+
+  function hashCodeSeed(str) {
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < str.length; i += 1) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    return h || 0x9e3779b9;
+  }
+
+  function finderCellValue(r, c) {
+    const inTopLeft = r < 7 && c < 7;
+    const inTopRight = r < 7 && c >= 14;
+    const inBottomLeft = r >= 14 && c < 7;
+    if (!inTopLeft && !inTopRight && !inBottomLeft) return -1;
+
+    const lr = r >= 14 ? r - 14 : r;
+    const lc = c >= 14 ? c - 14 : c;
+    const onBorder = lr === 0 || lr === 6 || lc === 0 || lc === 6;
+    const inCenter = lr >= 2 && lr <= 4 && lc >= 2 && lc <= 4;
+    return onBorder || inCenter ? 1 : 0;
+  }
+
+  function isQuietSeparator(r, c) {
+    if ((r === 7 && c <= 7) || (c === 7 && r <= 7)) return true;
+    if ((r === 7 && c >= 13) || (c === 13 && r <= 7)) return true;
+    if ((r === 13 && c <= 7) || (c === 7 && r >= 13)) return true;
+    return false;
+  }
+
+  function resolveQrCell(r, c, rng) {
+    const finder = finderCellValue(r, c);
+    if (finder !== -1) return finder === 1;
+    if (isQuietSeparator(r, c)) return false;
+    if (r === 6 || c === 6) return (r + c) % 2 === 0;
+    rng.state ^= rng.state << 13;
+    rng.state ^= rng.state >>> 17;
+    rng.state ^= rng.state << 5;
+    return ((rng.state >>> 0) & 1) === 1;
+  }
+
+  function buildQrRects(code) {
+    const rng = { state: hashCodeSeed(String(code || 'MQWS')) };
+    const rects = [];
+    for (let r = 0; r < 21; r += 1) {
+      for (let c = 0; c < 21; c += 1) {
+        if (resolveQrCell(r, c, rng)) rects.push('<rect x="' + (c + 2) + '" y="' + (r + 2) + '" width="1" height="1" />');
+      }
+    }
+    return rects.join('');
+  }
+
+  function renderQrSvg(code, size) {
+    const dim = Math.max(48, Math.min(240, Number(size) || 84));
+    const safeCode = String(code || 'MQWS-VERIFY');
+    const label = esc('Verification code matrix for ' + safeCode);
+    const rects = buildQrRects(safeCode);
+    return (
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 25 25" width="' +
+      dim +
+      '" height="' +
+      dim +
+      '" role="img" aria-label="' +
+      label +
+      '" shape-rendering="crispEdges">' +
+      '<title>' + label + '</title>' +
+      '<rect x="0" y="0" width="25" height="25" fill="#FFFFFF" stroke="#07392C" stroke-width="0.6" />' +
+      '<g fill="#07392C">' + rects + '</g>' +
+      '</svg>'
+    );
+  }
+
+  /* ------------------ UTF-8 BOM CSV DOWNLOAD WITH FORMULA GUARD ------------------ */
+
+  function sanitizeCsvCell(val) {
+    if (val === null || val === undefined) return '';
+    let str = String(val);
+    if (/^\s*[=+\-@\t\r]/.test(str)) {
+      str = "'" + str;
+    }
+    if (/[",\r\n]/.test(str)) {
+      return '"' + str.replace(/"/g, '""') + '"';
+    }
+    return str;
+  }
+
+  function downloadCsv(filename, headers, rows) {
+    if (typeof document === 'undefined' || typeof Blob === 'undefined') return;
+    const safeName = String(filename || 'mqws-export.csv').replace(/[^a-zA-Z0-9._-]/g, '_');
+    const finalName = safeName.toLowerCase().endsWith('.csv') ? safeName : safeName + '.csv';
+    const headerLine = (Array.isArray(headers) ? headers : []).map(sanitizeCsvCell).join(',');
+    const bodyLines = (Array.isArray(rows) ? rows : []).map((row) =>
+      (Array.isArray(row) ? row : []).map(sanitizeCsvCell).join(',')
+    );
+    const csvContent = '\uFEFF' + [headerLine].concat(bodyLines).join('\r\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = finalName;
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  /* ------------------ DOM LANGUAGE APPLICATION ------------------ */
+
   function applyDOM(root) {
     if (typeof document === 'undefined') return;
     const isUr = currentLang === 'ur';
+    if (isUr) {
+      loadUrduFont();
+    }
     document.documentElement.lang = isUr ? 'ur' : 'en';
     document.documentElement.dir = isUr ? 'rtl' : 'ltr';
     if (document.body) {
@@ -524,19 +917,28 @@
       const el = nodes[i];
       const key = el.getAttribute('data-i18n');
       if (!key) continue;
-      const val = t(key, el.textContent);
-      el.textContent = val;
-      if (isUr) {
-        el.classList.add('ur-text');
-      } else {
-        el.classList.remove('ur-text');
-      }
+      el.textContent = t(key, el.textContent);
+      el.classList.toggle('ur-text', isUr);
     }
     const btnLang = document.getElementById('btnLang');
     if (btnLang) {
       btnLang.setAttribute('aria-pressed', isUr ? 'true' : 'false');
       btnLang.classList.toggle('active', isUr);
     }
+  }
+
+  function persistLang(lang) {
+    try {
+      if (global.localStorage) global.localStorage.setItem(STORAGE_KEY, lang);
+    } catch (_err) {
+      /* ignore storage quota or private mode restrictions */
+    }
+  }
+
+  function emitLangChange(lang) {
+    if (typeof global.dispatchEvent !== 'function' || typeof CustomEvent !== 'function') return;
+    const detail = { lang };
+    global.dispatchEvent(new CustomEvent('mqws:lang-change', { detail }));
   }
 
   const api = {
@@ -547,24 +949,24 @@
     esc,
     fmtInr,
     fmtDate,
+    toArabicDigits,
+    renderHtml,
+    loadUrduFont,
+    renderQrSvg,
+    downloadCsv,
     applyDOM,
+    get urduFontRequested() {
+      return urduFontRequested;
+    },
     get lang() {
       return currentLang;
     },
     set lang(next) {
       const normalized = next === 'ur' ? 'ur' : 'en';
       currentLang = normalized;
-      try {
-        if (global.localStorage) {
-          global.localStorage.setItem(STORAGE_KEY, normalized);
-        }
-      } catch (_err) {
-        /* ignore storage quota or private mode restrictions */
-      }
+      persistLang(normalized);
       applyDOM();
-      if (typeof global.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
-        global.dispatchEvent(new CustomEvent('mqws:lang-change', { detail: { lang: normalized } }));
-      }
+      emitLangChange(normalized);
     }
   };
 

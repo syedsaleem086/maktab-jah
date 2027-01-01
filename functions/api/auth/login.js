@@ -1,42 +1,172 @@
 /**
  * POST /api/auth/login
- * Authenticates via { staffCode, pin } or { demoStaffCode } (only when DEMO_MODE !== 'false').
+ * Authenticates via { staffCode, pin } with PBKDF2 auto-upgrade & brute-force lockout,
+ * or { demoStaffCode } strictly when DEMO_MODE === 'true'.
  */
 
 import {
   SESSION_TTL_SECONDS,
+  checkLoginLockout,
+  clearLoginFailures,
   createSession,
+  getClientIp,
   getDb,
-  hashPin,
-  logAudit
+  hashPinPbkdf2,
+  isDemoModeEnabled,
+  logAudit,
+  purgeExpiredSessions,
+  recordLoginFailure,
+  sanitizeSessionForClient,
+  verifyPinHash
 } from '../../_lib/auth.js';
 import {
   DEFAULT_TENANT_ID,
   buildSessionCookie,
-  constantTimeEqual,
   errorResponse,
   handleOptions,
   isHttpsRequest,
   jsonResponse,
   readJsonBody,
-  sanitizeText
+  sanitizeText,
+  sha256Hex
 } from '../../_lib/http.js';
 
-function sanitizeSessionForClient(session) {
-  return {
-    userId: session.userId,
-    tenantId: session.tenantId,
-    staffCode: session.staffCode,
-    fullNameEn: session.fullNameEn,
-    fullNameUr: session.fullNameUr,
-    titleEn: session.titleEn,
-    baseRole: session.baseRole,
-    activeRole: session.activeRole,
-    allowedRoles: session.allowedRoles,
-    genderWing: session.genderWing,
-    phoneE164: session.phoneE164,
-    csrfToken: session.csrfToken
-  };
+async function buildLockoutKeys(staffCode, clientIp) {
+  const normalized = String(staffCode || '').trim().toLowerCase();
+  const acctHash = await sha256Hex(`${DEFAULT_TENANT_ID}:${normalized}`);
+  const acctKey = `acct:${acctHash}`;
+  const ipNorm = clientIp ? String(clientIp).trim() : 'unknown';
+  const pairHash = await sha256Hex(`${DEFAULT_TENANT_ID}:${normalized}:${ipNorm}`);
+  const acctIpKey = `acct_ip:${pairHash}`;
+  return { acctKey, acctIpKey };
+}
+
+async function findUserByStaffOrPhone(db, staffCode) {
+  const phoneDigits = staffCode.replace(/\D/g, '');
+  const phoneSuffix = phoneDigits.length >= 10 ? phoneDigits.slice(-10) : '';
+
+  return db
+    .prepare(
+      `SELECT *
+       FROM users_staff_profiles
+       WHERE tenant_id = ?
+         AND (
+           lower(staff_code) = lower(?)
+           OR phone_e164 = ?
+           OR (? != '' AND substr(replace(replace(phone_e164, '+', ''), ' ', ''), -10) = ?)
+         )
+         AND is_active = 1
+       LIMIT 1`
+    )
+    .bind(DEFAULT_TENANT_ID, staffCode, staffCode, phoneSuffix, phoneSuffix)
+    .first();
+}
+
+async function authenticateDemoUser(db, env, demoStaffCode, request) {
+  if (!isDemoModeEnabled(env)) {
+    return {
+      ok: false,
+      response: errorResponse(
+        'Quick demo login is disabled on this environment',
+        403,
+        'DEMO_MODE_DISABLED',
+        null,
+        request,
+        env
+      )
+    };
+  }
+
+  const user = await db
+    .prepare(
+      `SELECT *
+       FROM users_staff_profiles
+       WHERE tenant_id = ?
+         AND lower(staff_code) = lower(?)
+         AND is_active = 1
+       LIMIT 1`
+    )
+    .bind(DEFAULT_TENANT_ID, demoStaffCode)
+    .first();
+
+  if (!user) {
+    return {
+      ok: false,
+      response: errorResponse('Unknown or inactive demo account', 401, 'INVALID_CREDENTIALS', null, request, env)
+    };
+  }
+
+  return { ok: true, user, loginMethod: 'demo_quick_login' };
+}
+
+async function authenticatePinUser(db, env, staffCode, pin, request) {
+  if (!staffCode || !pin) {
+    return {
+      ok: false,
+      response: errorResponse('Both staffCode and pin are required', 400, 'MISSING_CREDENTIALS', null, request, env)
+    };
+  }
+
+  const clientIp = getClientIp(request);
+  const { acctKey, acctIpKey } = await buildLockoutKeys(staffCode, clientIp);
+  const [acctLock, pairLock] = await Promise.all([
+    checkLoginLockout(db, acctKey),
+    checkLoginLockout(db, acctIpKey)
+  ]);
+
+  if (acctLock.locked || pairLock.locked) {
+    const retryAfterSec = Math.max(acctLock.retryAfterSec, pairLock.retryAfterSec, 60);
+    const waitMins = Math.max(1, Math.ceil(retryAfterSec / 60));
+    return {
+      ok: false,
+      response: jsonResponse(
+        {
+          ok: false,
+          code: 'ACCOUNT_LOCKED',
+          error: `Too many failed login attempts. Please try again in ${waitMins} minute(s).`,
+          details: { retryAfterSec }
+        },
+        429,
+        { 'Retry-After': String(retryAfterSec) },
+        request,
+        env
+      )
+    };
+  }
+
+  const user = await findUserByStaffOrPhone(db, staffCode);
+  const verification = user
+    ? await verifyPinHash(pin, user.pin_sha256)
+    : { valid: false, needsUpgrade: false };
+
+  if (!verification.valid) {
+    await Promise.all([recordLoginFailure(db, acctKey), recordLoginFailure(db, acctIpKey)]);
+    await logAudit(
+      db,
+      DEFAULT_TENANT_ID,
+      user ? user.id : null,
+      user ? user.role_code : 'anonymous',
+      'LOGIN_FAILED',
+      `staff:${staffCode}`,
+      { reason: 'invalid_pin_or_code' }
+    );
+    return {
+      ok: false,
+      response: errorResponse('Invalid staff code or PIN', 401, 'INVALID_CREDENTIALS', null, request, env)
+    };
+  }
+
+  await Promise.all([clearLoginFailures(db, acctKey), clearLoginFailures(db, acctIpKey)]);
+
+  if (verification.needsUpgrade) {
+    const upgradedHash = await hashPinPbkdf2(pin);
+    await db
+      .prepare('UPDATE users_staff_profiles SET pin_sha256 = ? WHERE id = ? AND tenant_id = ?')
+      .bind(upgradedHash, user.id, user.tenant_id || DEFAULT_TENANT_ID)
+      .run();
+  }
+
+  return { ok: true, user, loginMethod: 'pin' };
 }
 
 export function onRequestOptions({ request, env }) {
@@ -58,91 +188,15 @@ export async function onRequestPost({ request, env }) {
   const demoStaffCode = sanitizeText(body.demoStaffCode || body.demo_staff_code || '', 64);
   const staffCode = sanitizeText(body.staffCode || body.staff_code || body.phone || '', 64);
   const pin = sanitizeText(body.pin || '', 32);
-  const demoMode = String(env?.DEMO_MODE ?? 'true').toLowerCase() !== 'false';
 
-  let user = null;
-  let loginMethod = 'pin';
+  const authResult = demoStaffCode
+    ? await authenticateDemoUser(db, env, demoStaffCode, request)
+    : await authenticatePinUser(db, env, staffCode, pin, request);
 
-  if (demoStaffCode) {
-    if (!demoMode) {
-      return errorResponse(
-        'Quick demo login is disabled on this environment',
-        403,
-        'DEMO_MODE_DISABLED',
-        null,
-        request,
-        env
-      );
-    }
-    loginMethod = 'demo_quick_login';
-    user = await db
-      .prepare(
-        `SELECT *
-         FROM users_staff_profiles
-         WHERE tenant_id = ?
-           AND lower(staff_code) = lower(?)
-           AND is_active = 1
-         LIMIT 1`
-      )
-      .bind(DEFAULT_TENANT_ID, demoStaffCode)
-      .first();
+  if (!authResult.ok) return authResult.response;
 
-    if (!user) {
-      return errorResponse('Unknown or inactive demo account', 401, 'INVALID_CREDENTIALS', null, request, env);
-    }
-  } else {
-    if (!staffCode || !pin) {
-      return errorResponse(
-        'Both staffCode and pin are required',
-        400,
-        'MISSING_CREDENTIALS',
-        null,
-        request,
-        env
-      );
-    }
-
-    const phoneDigits = staffCode.replace(/\D/g, '');
-    const phoneSuffix = phoneDigits.length >= 10 ? phoneDigits.slice(-10) : '';
-
-    user = await db
-      .prepare(
-        `SELECT *
-         FROM users_staff_profiles
-         WHERE tenant_id = ?
-           AND (
-             lower(staff_code) = lower(?)
-             OR phone_e164 = ?
-             OR (? != '' AND substr(replace(replace(phone_e164, '+', ''), ' ', ''), -10) = ?)
-           )
-           AND is_active = 1
-         LIMIT 1`
-      )
-      .bind(DEFAULT_TENANT_ID, staffCode, staffCode, phoneSuffix, phoneSuffix)
-      .first();
-
-    const pinHash = await hashPin(pin);
-    const valid = Boolean(
-      user &&
-        user.pin_sha256 &&
-        constantTimeEqual(pinHash.toLowerCase(), String(user.pin_sha256).trim().toLowerCase())
-    );
-
-    if (!valid) {
-      await logAudit(
-        db,
-        DEFAULT_TENANT_ID,
-        user ? user.id : null,
-        user ? user.role_code : 'anonymous',
-        'LOGIN_FAILED',
-        `staff:${staffCode}`,
-        { reason: 'invalid_pin_or_code' }
-      );
-      return errorResponse('Invalid staff code or PIN', 401, 'INVALID_CREDENTIALS', null, request, env);
-    }
-  }
-
-  const { token, csrfToken, session } = await createSession(db, user, request);
+  await purgeExpiredSessions(db);
+  const { token, csrfToken, session } = await createSession(db, authResult.user, request);
 
   await logAudit(
     db,
@@ -152,21 +206,15 @@ export async function onRequestPost({ request, env }) {
     'LOGIN',
     `user:${session.staffCode}`,
     {
-      method: loginMethod,
+      method: authResult.loginMethod,
       baseRole: session.baseRole,
       activeRole: session.activeRole
     }
   );
 
   const cookie = buildSessionCookie(token, SESSION_TTL_SECONDS, isHttpsRequest(request));
-  const publicUser = sanitizeSessionForClient(session);
-
   return jsonResponse(
-    {
-      ok: true,
-      user: publicUser,
-      csrfToken
-    },
+    { ok: true, user: sanitizeSessionForClient(session), csrfToken },
     200,
     { 'Set-Cookie': cookie },
     request,

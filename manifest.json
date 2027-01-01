@@ -1,4 +1,5 @@
 {
+  "id": "/",
   "name": "Markazul Quran Was Sunnah - Maktab System",
   "short_name": "Maktab MQWS",
   "description": "Offline-first 4-portal residential Madrasa Management System for Madrasa Markazul Quran Was Sunnah, Khanqah Darul Ehsan, Sulibele, Hoskote, Bengaluru 562129 (Est. 2013).",
@@ -13,16 +14,50 @@
   "categories": ["education", "productivity"],
   "icons": [
     {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
       "src": "assets/logo.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
-      "src": "assets/logo.jpg",
+      "src": "assets/icon-maskable-512.png",
       "sizes": "512x512",
-      "type": "image/jpeg",
-      "purpose": "any"
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Ustad Roll Call",
+      "short_name": "Roll Call",
+      "description": "Open Portal 3 offline Ustad roll call, Sabaq/Manzil log, and 15-line Mushaf",
+      "url": "/#ustad",
+      "icons": [
+        {
+          "src": "assets/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Needs Board",
+      "short_name": "Needs Board",
+      "description": "View dignified Madrasa Needs Board and verify official receipts or Sanads",
+      "url": "/#public",
+      "icons": [
+        {
+          "src": "assets/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     }
   ]
 }

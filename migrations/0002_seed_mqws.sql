@@ -79,7 +79,7 @@ INSERT OR IGNORE INTO users_staff_profiles (
   ('usr-shahbaz', 'mqws-blr-01', 'STF-006',
    'Janab Shahbaz Bhai', 'جناب شہباز بھائی',
    'N.I.O.S. Academic Teacher (Class 1-10)',
-   'ustad_nios', '["ustad_nios","shariah_lead"]',
+   'ustad_nios', '["ustad_nios"]',
    'baneen', '+919900112206', 'nios@markazqws.org',
    'f339bf9fa9ae4fe636778ebefaea1710ea41eeba847f2d6de9419037d0ed0d07', 1, 1),
 
@@ -534,9 +534,9 @@ INSERT OR IGNORE INTO hifz_mushaf_mistakes (
 ) VALUES
   ('mst-01', 'mqws-blr-01', 'hlg-01', 'stu-h01', 563, '67:16:4', 'السَّمَآءِ', 'tajweed_madd', 1, 0),
   ('mst-02', 'mqws-blr-01', 'hlg-01', 'stu-h01', 562, '67:1:1', 'تَبٰرَكَ', 'harakat_slip', 2, 0),
-  ('mst-03', 'mqws-blr-01', 'hlg-01', 'stu-h01', 562, '67:2:5', 'لِيَبْلُوَكُمْ', 'makhraj_slip', 3, 1),
+  ('mst-03', 'mqws-blr-01', 'hlg-01', 'stu-h01', 562, '67:2:5', 'لِیَبْلُوَكُمْ', 'makhraj_slip', 3, 1),
   ('mst-04', 'mqws-blr-01', 'hlg-03', 'stu-h02', 2, '2:4:3', 'بِمَاۤ أُنْزِلَ', 'tajweed_madd', 0, 0),
-  ('mst-05', 'mqws-blr-01', 'hlg-06', 'stu-h11', 1, '1:7:9', 'الضَّآلِّيْنَ', 'tajweed_madd', 1, 0),
+  ('mst-05', 'mqws-blr-01', 'hlg-06', 'stu-h11', 1, '1:7:9', 'الضَّآلِّیْنَ', 'tajweed_madd', 1, 0),
   ('mst-06', 'mqws-blr-01', 'hlg-06', 'stu-h11', 329, '21:87:14', 'لَاۤ إِلٰهَ إِلَّاۤ أَنْتَ', 'tajweed_madd', 0, 0);
 
 INSERT OR IGNORE INTO hifz_fsrs_memory (
@@ -751,7 +751,63 @@ INSERT OR IGNORE INTO sanads_certificates (
    'sanad_hifz_quran', NULL, NULL,
    '{"@context":["https://www.w3.org/2018/credentials/v1","https://purl.imsglobal.org/spec/ob/v3p0/context.json"],"type":["VerifiableCredential","OpenBadgeCredential","SanadHifzAlQuran"],"issuer":"Madrasa Markazul Quran Was Sunnah (Sulibele, Bengaluru)","serial":"SANAD-MQWS-HIFZ-1447-0051","student":"Hafiz Luqman Hoskote","paras":30,"graduationYear":"2025"}',
    '8975fc031e5c8142d7b702f89355a3e10fed2a14d56a48797b06e9fe2f8df53f',
-   'Mufti Abu Hurairah Faisal Sahab (Mohtamim)', 'valid');
+   'Mufti Abu Hurairah Faisal Sahab (Mohtamim)', 'valid'),
+
+  ('crt-04', 'mqws-blr-01', 'MQWS-2026-LIL-001431', NULL,
+   'Ahl-e-Khair (Anonymous)', 'اہلِ خیر (گمنام)',
+   'voluntary_receipt', 'needs_board_item', 1800000,
+   '{"@context":["https://www.w3.org/2018/credentials/v1"],"type":["VerifiableCredential","VoluntaryReceipt"],"issuer":"Madrasa Markazul Quran Was Sunnah (Sulibele, Bengaluru)","serial":"MQWS-2026-LIL-001431","bankBucket":"BANK_B_LILLAH","fundHead":"needs_board_item","needItem":"need-projector","amountINR":18000}',
+   '75224d0b8da3971a5b40f36ae32f2d6d98786b01a80df746cc87da7c40530c54',
+   'Haji Yusuf Sahab (Finance & Admin)', 'valid'),
+
+  ('crt-05', 'mqws-blr-01', 'MQWS-2026-LIL-001435', NULL,
+   'Bengaluru Alumni Group', 'بنگلور فضلاء گروپ',
+   'voluntary_receipt', 'needs_board_item', 1500000,
+   '{"@context":["https://www.w3.org/2018/credentials/v1"],"type":["VerifiableCredential","VoluntaryReceipt"],"issuer":"Madrasa Markazul Quran Was Sunnah (Sulibele, Bengaluru)","serial":"MQWS-2026-LIL-001435","bankBucket":"BANK_B_LILLAH","fundHead":"needs_board_item","needItem":"need-printer","amountINR":15000}',
+   '7bff7e987ad7199d84e118eb8e85cd9148a5b3e861f088f8aa349897de032ffc',
+   'Haji Yusuf Sahab (Finance & Admin)', 'valid'),
+
+  ('crt-06', 'mqws-blr-01', 'MQWS-2026-LIL-001440', NULL,
+   'Haji Shakeel Ahmed', 'حاجی شکیل احمد',
+   'voluntary_receipt', 'matbakh_3meals_fruit', 2200000,
+   '{"@context":["https://www.w3.org/2018/credentials/v1"],"type":["VerifiableCredential","VoluntaryReceipt"],"issuer":"Madrasa Markazul Quran Was Sunnah (Sulibele, Bengaluru)","serial":"MQWS-2026-LIL-001440","bankBucket":"BANK_B_LILLAH","fundHead":"matbakh_3meals_fruit","amountINR":22000}',
+   '7f02c1d66e3449ff94e0cf457fdefc0a02ebb11449abc5f1c6a7e1e8780031ea',
+   'Haji Yusuf Sahab (Finance & Admin)', 'valid'),
+
+  ('crt-07', 'mqws-blr-01', 'MQWS-2026-LIL-001444', NULL,
+   'Ahl-e-Khair (Anonymous)', 'اہلِ خیر (گمنام)',
+   'voluntary_receipt', 'medical_vehicle_upkeep', 950000,
+   '{"@context":["https://www.w3.org/2018/credentials/v1"],"type":["VerifiableCredential","VoluntaryReceipt"],"issuer":"Madrasa Markazul Quran Was Sunnah (Sulibele, Bengaluru)","serial":"MQWS-2026-LIL-001444","bankBucket":"BANK_B_LILLAH","fundHead":"medical_vehicle_upkeep","amountINR":9500}',
+   'f0f670d2b0ddcca96ad74e852b3f757e572fa45d0e42e6dea48face29a2925d6',
+   'Haji Yusuf Sahab (Finance & Admin)', 'valid'),
+
+  ('crt-08', 'mqws-blr-01', 'MQWS-2026-WQF-000201', NULL,
+   'Sulibele Waqf Trust Supporters', 'سولی بیلے وقف ٹرسٹ معاونین',
+   'voluntary_receipt', 'waqf_phase2_labs', 8500000,
+   '{"@context":["https://www.w3.org/2018/credentials/v1"],"type":["VerifiableCredential","WaqfReceipt"],"issuer":"Madrasa Markazul Quran Was Sunnah (Sulibele, Bengaluru)","serial":"MQWS-2026-WQF-000201","bankBucket":"BANK_C_WAQF","fundHead":"waqf_phase2_labs","needItem":"need-phase2-labs","amountINR":85000}',
+   'fcd3e4a473a1f39cad2bc62a6b47ed73b854c97fbd870fceeb4b2edd06f8074d',
+   'Haji Yusuf Sahab (Finance & Admin)', 'valid'),
+
+  ('crt-09', 'mqws-blr-01', 'MQWS-FEE-1447-0101', 'stu-h01',
+   'Bilal Ahmad Qasmi (Haji Imran Khan)', 'بلال احمد قاسمی (حاجی عمران خان)',
+   'voluntary_receipt', 'boarding_nios_fee', 350000,
+   '{"@context":["https://www.w3.org/2018/credentials/v1"],"type":["VerifiableCredential","BoardingFeeReceipt"],"issuer":"Madrasa Markazul Quran Was Sunnah (Sulibele, Bengaluru)","serial":"MQWS-FEE-1447-0101","invoiceNo":"INV-1447-04-H01","student":"Bilal Ahmad Qasmi","billingMonth":"2026-04","amountINR":3500}',
+   '37cbbc4eae255a560d8f53b57c7526ff18a7ee81624ca9627306c00f2fc9c084',
+   'Haji Yusuf Sahab (Finance & Admin)', 'valid'),
+
+  ('crt-10', 'mqws-blr-01', 'MQWS-OFF-1447-041', NULL,
+   'Janab Abdul Karim (Sulibele)', 'جناب عبدالکریم (سولی بیلے)',
+   'voluntary_receipt', 'lillah', 1000000,
+   '{"@context":["https://www.w3.org/2018/credentials/v1"],"type":["VerifiableCredential","OfficeVoluntaryReceipt"],"issuer":"Madrasa Markazul Quran Was Sunnah (Sulibele, Bengaluru)","serial":"MQWS-OFF-1447-041","fundHead":"lillah","amountINR":10000}',
+   'edf4bf36fd83397d26b810385a84f9514afad65a29dcef8befa2df4f224232c5',
+   'Mufti Muhammad Suhaib Sahab (Campus Needs Lead)', 'valid'),
+
+  ('crt-11', 'mqws-blr-01', 'MQWS-OFF-1447-042', NULL,
+   'Well-Wisher (Hoskote Masjid)', 'خیر خواہ (ہوسکوٹہ مسجد)',
+   'voluntary_receipt', 'needs_board_item', 500000,
+   '{"@context":["https://www.w3.org/2018/credentials/v1"],"type":["VerifiableCredential","OfficeVoluntaryReceipt"],"issuer":"Madrasa Markazul Quran Was Sunnah (Sulibele, Bengaluru)","serial":"MQWS-OFF-1447-042","fundHead":"needs_board_item","amountINR":5000}',
+   'f290ff3da01b8099cb04e8965bb42b677a35ac85a016c47d371251dd2e66a180',
+   'Mufti Muhammad Suhaib Sahab (Campus Needs Lead)', 'valid');
 
 -- ----------------------------------------------------------------------------
 -- 24. Academic Year Rollover Log (Closed Session 1446-1447)

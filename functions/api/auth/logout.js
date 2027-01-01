@@ -1,15 +1,16 @@
 /**
  * POST /api/auth/logout
- * Deletes active session from auth_sessions and clears the mqws_session cookie.
+ * Enforces CSRF verification on active sessions before revoking auth_sessions and clearing cookie.
  */
 
-import { extractSessionToken, getDb, getSession, logAudit } from '../../_lib/auth.js';
+import { getDb, getSession, logAudit } from '../../_lib/auth.js';
 import {
   clearSessionCookie,
+  errorResponse,
   handleOptions,
   isHttpsRequest,
   jsonResponse,
-  sha256Hex
+  verifyCsrf
 } from '../../_lib/http.js';
 
 export function onRequestOptions({ request, env }) {
@@ -18,28 +19,34 @@ export function onRequestOptions({ request, env }) {
 
 export async function onRequestPost({ request, env }) {
   const db = getDb(env);
-  const rawToken = extractSessionToken(request);
+  const session = db ? await getSession(request, env) : null;
 
-  if (db && rawToken) {
-    const session = await getSession(request, env);
-    const tokenHash = session ? session.tokenHash : await sha256Hex(rawToken);
+  if (session) {
+    if (!verifyCsrf(request, session)) {
+      return errorResponse(
+        'Missing or invalid X-MQWS-CSRF token',
+        403,
+        'CSRF_MISMATCH',
+        null,
+        request,
+        env
+      );
+    }
 
     await db
       .prepare('DELETE FROM auth_sessions WHERE token_hash = ?')
-      .bind(tokenHash)
+      .bind(session.tokenHash)
       .run();
 
-    if (session) {
-      await logAudit(
-        db,
-        session.tenantId,
-        session.userId,
-        session.activeRole,
-        'LOGOUT',
-        `user:${session.staffCode}`,
-        { baseRole: session.baseRole }
-      );
-    }
+    await logAudit(
+      db,
+      session.tenantId,
+      session.userId,
+      session.activeRole,
+      'LOGOUT',
+      `user:${session.staffCode}`,
+      { baseRole: session.baseRole }
+    );
   }
 
   const clearCookie = clearSessionCookie(isHttpsRequest(request));
